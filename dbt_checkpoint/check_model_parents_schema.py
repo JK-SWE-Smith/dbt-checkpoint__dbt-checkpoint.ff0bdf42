@@ -21,7 +21,6 @@ def check_parents_schema(
     whitelist: Optional[Sequence[str]],
     include_disabled: bool = False,
 ) -> int:
-    status_code = 0
     sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     blacklist = blacklist or []
