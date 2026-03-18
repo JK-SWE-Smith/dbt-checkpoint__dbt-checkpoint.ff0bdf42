@@ -75,14 +75,42 @@ class dbtCheckpointTracking:
         return token
 
     @staticmethod
-    def _status_code_to_text(event_properties: Dict[str, Any]) -> Dict[str, Any]:
-        transformed_properties = event_properties.copy()
-        if transformed_properties.get("status") == 0:
-            transformed_properties["status"] = "Success"
-        elif transformed_properties.get("status") == 1:
-            transformed_properties["status"] = "Fail"
-
-        return transformed_properties
+    @staticmethod
+    def _status_code_to_text(event_properties: Dict[str, Any]) ->Dict[str, Any]:
+        """TODO: Implement this function"""
+        if event_properties is None:
+            return {}
+    
+        status_code = event_properties.get("status_code")
+        if status_code is not None:
+            # Convert numeric status code to text representation
+            status_text_map = {
+                200: "OK",
+                201: "Created",
+                202: "Accepted",
+                204: "No Content",
+                301: "Moved Permanently",
+                302: "Found",
+                304: "Not Modified",
+                400: "Bad Request",
+                401: "Unauthorized",
+                403: "Forbidden",
+                404: "Not Found",
+                405: "Method Not Allowed",
+                409: "Conflict",
+                422: "Unprocessable Entity",
+                429: "Too Many Requests",
+                500: "Internal Server Error",
+                501: "Not Implemented",
+                502: "Bad Gateway",
+                503: "Service Unavailable",
+                504: "Gateway Timeout",
+            }
+            event_properties["status_code_text"] = status_text_map.get(
+                status_code, f"Unknown ({status_code})"
+            )
+    
+        return event_properties
 
     @staticmethod
     def _remove_ext_in_hook_name(
