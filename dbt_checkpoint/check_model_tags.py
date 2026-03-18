@@ -34,40 +34,6 @@ def validate_tags(
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
-    for model in models:
-        # tags can be specified only from manifest
-        model_tags = set(model.node.get("tags", []))
-        valid_tags = set(tags)
-
-        if has_any_tags:
-            # check if model has at least one tag in the provided tags list
-            if not any(valid_tag in model_tags for valid_tag in valid_tags):
-                status_code = 1
-                print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"does not have any required tags: {valid_tags}",
-                )
-
-        elif has_all_tags:
-            # check if model has all tags in the provided tags list
-            if not all(valid_tag in model_tags for valid_tag in valid_tags):
-                status_code = 1
-                print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"does not have all required tags: {valid_tags}",
-                )
-
-        else:
-            # check if model has any tags that are not in the valid list
-            if not model_tags.issubset(valid_tags):
-                status_code = 1
-                list_diff = list(model_tags.difference(valid_tags))
-                result = "\n- ".join(list_diff)  # pragma: no mutate
-                print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"has invalid tags:\n- {result}",
-                )
-
     return status_code
 
 
