@@ -118,8 +118,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         include_disabled=args.include_disabled,
     )
 
-    end_time = time.time()
-
     script_args = vars(args)
 
     tracker = dbtCheckpointTracking(script_args=script_args)
