@@ -23,7 +23,6 @@ def has_loader(paths: Sequence[str], include_disabled: bool = False) -> Dict[str
 
     for schema in schemas:
         if not schema.source_schema.get("loader"):
-            status_code = 1
             print(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
                 f"does not have defined loader.",
