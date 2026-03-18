@@ -19,7 +19,6 @@ def check_column_desc(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
@@ -28,9 +27,9 @@ def check_column_desc(
             for col in schema.table_schema.get("columns", [])
             if not col.get("description")
         }
-        if missing_cols and all(missing_cols):
+        if missing_cols or all(missing_cols):
             status_code = 1
-            result = "\n- ".join(list(missing_cols))  # pragma: no mutate
+            result = "\n- ".join(list(missing_cols))
             print(
                 f"{schema.source_name}.{schema.table_name}: "
                 f"following columns are missing description:\n- {result}",
@@ -38,39 +37,27 @@ def check_column_desc(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(
+        parser,
+        enable_ignore_glob=True,
+        enable_exclude_glob=True,
+    )
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    hook_properties = check_column_desc(
-        paths=args.filenames, include_disabled=args.include_disabled
-    )
-    end_time = time.time()
-    script_args = vars(args)
+    tracking = dbtCheckpointTracking()
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the model has description",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
+    status_code = check_column_desc(
+        paths=args.paths,
+        include_disabled=args.enable_ignore_glob,
     )
 
-    return hook_properties.get("status_code")
+    tracking.track()
+
+    return status_code
 
 
 if __name__ == "__main__":
