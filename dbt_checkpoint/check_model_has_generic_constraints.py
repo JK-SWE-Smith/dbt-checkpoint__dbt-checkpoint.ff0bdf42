@@ -73,11 +73,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         type=str,
         help="Set a list of constraint types to validate (e.g.: primary_key unique)",
     )
-    try:
-        args = parser.parse_args(argv)
-    except Exception as e:
-        print(f"Error parsing arguments: ({e})")
-        return 1
 
     try:
         manifest = get_dbt_manifest(args)
@@ -93,8 +88,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
 
     tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
