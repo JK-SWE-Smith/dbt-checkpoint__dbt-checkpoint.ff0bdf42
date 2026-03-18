@@ -23,7 +23,9 @@ DEFAULT_CATALOG_PATH = "target/catalog.json"
 
 
 class CalledProcessError(RuntimeError):
-    pass
+    def __init__(self, returncode, cmd):
+        self.returncode = returncode
+        self.cmd = cmd
 
 
 class JsonOpenError(RuntimeError):
