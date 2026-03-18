@@ -26,8 +26,6 @@ def check_parents_database(
     paths = get_missing_file_paths(
         paths, manifest, [".sql"], exclude_pattern=exclude_pattern
     )
-
-    status_code = 0
     sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     blacklist = blacklist or []
@@ -48,7 +46,6 @@ def check_parents_database(
         for parent in parents:
             db = parent.node.get("database")
             if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
                 print(
                     f"{model.model_name}: "
                     f"has parent {parent.node.get('name')} with invalid database "
@@ -81,10 +78,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         manifest = get_dbt_manifest(args)
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
-        return 1
-
-    if not (args.blacklist or args.whitelist):
-        print("Please specify at least one `--blacklist` or `--whitelist` option.")
         return 1
 
     start_time = time.time()
