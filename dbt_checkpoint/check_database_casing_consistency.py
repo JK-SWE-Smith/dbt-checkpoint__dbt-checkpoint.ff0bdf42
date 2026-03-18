@@ -77,19 +77,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     add_catalog_args(parser)
 
     args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-    try:
-        catalog = get_dbt_catalog(args)
-    except JsonOpenError as e:
-        print(f"Unable to load catalog file ({e})")
-        return 1
     status_code = check_database_casing_consistency(manifest, catalog)
-    return status_code  # type: ignore
+    return status_code
 
 
 if __name__ == "__main__":
