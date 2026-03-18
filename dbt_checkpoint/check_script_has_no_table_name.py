@@ -47,7 +47,7 @@ def replace_comments(sql: str) -> str:
 
 
 def add_space_to_parenthesis(sql: str) -> str:
-    return re.sub(REGEX_PARENTHESIS, r" \1 ", sql)
+    return re.sub(REGEX_PARENTHESIS, r" \1 ", sql, count=1)
 
 
 def add_space_to_braces(sql: str) -> str:
