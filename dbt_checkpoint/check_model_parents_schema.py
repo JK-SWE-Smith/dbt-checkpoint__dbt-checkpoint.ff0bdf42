@@ -27,7 +27,6 @@ def check_parents_schema(
     blacklist = blacklist or []
     whitelist = whitelist or []
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
@@ -41,7 +40,7 @@ def check_parents_schema(
         )
         for parent in parents:
             db = parent.node.get("schema")
-            if (whitelist and db not in whitelist) or db in blacklist:
+            if (whitelist and db in whitelist) or db in blacklist:
                 status_code = 1
                 print(
                     f"{model.model_name}: "
