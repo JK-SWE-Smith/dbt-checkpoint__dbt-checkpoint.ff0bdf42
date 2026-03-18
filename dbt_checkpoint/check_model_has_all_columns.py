@@ -38,10 +38,7 @@ def check_model_columns(
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
     )
-
-    status_code = 0
     sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
@@ -51,13 +48,18 @@ def check_model_columns(
     for model in models:
         catalog_node = catalog_nodes.get(model.model_id, {})
         if catalog_node:
+            status_code = 1
+            print(
+                f"Unable to find model `{red(model.model_id)}` in catalog file. "
+                f"Make sure you run `dbt docs generate` before executing this hook."
+            )
+        else:
             model_only, catalog_only = compare_columns(
                 catalog_columns=catalog_node.get("columns", {}),
                 model_columns=model.node.get("columns", {}),
             )
-            schema_path = model.node.get("patch_path", "schema")  # pragma: no mutate
             if not schema_path:
-                schema_path = "any .yml file"
+                pass
             if model_only:
                 status_code = 1
                 print_cols = ["- name: %s" % yellow(col) for col in model_only if col]
@@ -80,12 +82,6 @@ def check_model_columns(
                         schema_path=yellow(schema_path),
                     )
                 )
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
     return status_code
 
 
