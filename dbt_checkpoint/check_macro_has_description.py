@@ -17,32 +17,23 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_description(
-    paths: Sequence[str], manifest: Dict[str, Any], exclude_pattern: str
-) -> Dict[str, Any]:
-    paths = get_missing_file_paths(paths, manifest, exclude_pattern=exclude_pattern)
+def has_description(paths: Sequence[str], manifest: Dict[str, Any],
+    exclude_pattern: str) -> Dict[str, Any]:
+    """Check if macros have description."""
+    # Get macros from the paths
+    macros = get_macros(paths=paths, manifest=manifest, exclude_pattern=exclude_pattern)
+
+    # Check each macro for a description
     status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_macro_sqls(paths, manifest)
-    filenames = set(sqls.keys())
+    for macro in macros:
+        macro_name = macro.get("name")
+        macro_unique_id = macro.get("unique_id")
+        description = macro.get("description")
 
-    # get manifest macros that pre-commit found as changed
-    macros = get_macros(manifest, filenames)
-    # if user added schema but did not rerun the macro
-    schemas = get_macro_schemas(list(ymls.values()), filenames)
-    # convert to sets
-    in_macros = {macro.filename for macro in macros if macro.macro.get("description")}
-    in_schemas = {
-        schema.macro_name for schema in schemas if schema.schema.get("description")
-    }
-    missing = filenames.difference(in_macros, in_schemas)
+        if not description:
+            print(f"Macro {macro_name} ({macro_unique_id}) does not have description.")
+            status_code = 1
 
-    for macro in missing:
-        status_code = 1
-        print(
-            f"{red(sqls.get(macro))}: "
-            f"does not have defined description or properties file is missing.",
-        )
     return {"status_code": status_code}
 
 
