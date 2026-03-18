@@ -101,7 +101,6 @@ def generate_properties_file(
             "alias": model.node.get("alias"),
             "name": model.node.get("name"),
         }
-        path_template = {k: v for k, v in template.items() if v}
         if model_prop:
             status_code = 1
             write_model_properties(properties_file, model_prop, path_template)
@@ -132,12 +131,6 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
             "Input parameter `--schema-file` has to"
             " contain `.yml` or `.yaml` extension."
         )
-        return 1
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
         return 1
 
     try:
