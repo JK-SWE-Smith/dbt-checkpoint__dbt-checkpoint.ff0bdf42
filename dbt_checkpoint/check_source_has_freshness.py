@@ -38,12 +38,6 @@ def has_freshness(
             if set(value.keys()) == {"count", "period"}
         }
         loaded = table.get("loaded_at_field") or source.get("loaded_at_field")
-        if not loaded:
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"is missing `loaded_at_field` which is required for freshness."
-            )
         if not (freshness == required_freshness):
             status_code = 1
             missing_params = required_freshness.difference(freshness)
