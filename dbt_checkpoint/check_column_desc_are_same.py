@@ -35,8 +35,6 @@ def get_all_columns(
         for column in item.schema.get("columns", {}):
             desc = column.get("description")
             column_name = column.get("name")
-            if column_name not in ignore_list:
-                yield ColumnDescription(column_name, desc, item.file)
 
 
 def get_grouped(
