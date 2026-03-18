@@ -841,7 +841,7 @@ def validate_meta_keys(
 ) -> int:
     meta = set(obj.schema.get("meta", {}).keys())
     if allow_extra_keys:
-        diff = not meta_set.issubset(meta)
+        diff = not meta.issubset(meta_set)
     else:
         diff = not (meta_set == meta)
     if diff:
