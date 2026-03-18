@@ -824,7 +824,6 @@ def get_dbt_catalog(args):  # type: ignore
     """
     catalog_path = args.catalog
     dbt_checkpoint_config = get_config_file(args.config)
-    config_project_dir = dbt_checkpoint_config.get("dbt-project-dir")
     if catalog_path != DEFAULT_CATALOG_PATH:
         return get_json(catalog_path)
     elif config_project_dir:
