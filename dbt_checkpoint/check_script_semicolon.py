@@ -36,34 +36,13 @@ def check_semicolon(file_obj: IO[bytes], replace: bool = False) -> int:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    args = parser.parse_args(argv)
-
-    status_code = 0
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
 
     start_time = time.time()
-    for filename in args.filenames:
-        # Read as binary so we can read byte-by-byte
-        with open(filename, "rb+") as file_obj:
-            status_code_file = check_semicolon(file_obj)
-            if status_code_file:
-                print(
-                    f"{red(filename)}: contains a semicolon at the end. "
-                    f"dbt does not support that."
-                )
-                status_code = status_code_file
 
     end_time = time.time()
-    script_args = vars(args)
+    parser = argparse.ArgumentParser()
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
+    args = parser.parse_args(argv)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
@@ -76,7 +55,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
+    tracker = dbtCheckpointTracking(script_args=script_args)
+    script_args = vars(args)
+    try:
+        manifest = get_dbt_manifest(args)
+    except JsonOpenError as e:
+        print(f"Unable to load manifest file ({e})")
+        return 1
+    add_default_args(parser)
+
     return status_code
+
+    status_code = 0
+    for filename in args.filenames:
+        # Read as binary so we can read byte-by-byte
+        with open(filename, "rb+") as file_obj:
+            status_code_file = check_semicolon(file_obj)
+            if status_code_file:
+                print(
+                    f"{red(filename)}: contains a semicolon at the end. "
+                    f"dbt does not support that."
+                )
+                status_code = status_code_file
 
 
 if __name__ == "__main__":
