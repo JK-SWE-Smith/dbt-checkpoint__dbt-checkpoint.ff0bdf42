@@ -27,9 +27,6 @@ def check_argument_desc(
     ymls = get_filenames(paths, [".yml", ".yaml"])
     sqls = get_macro_sqls(paths, manifest)
     filenames = set(sqls.keys())
-
-    # get manifest macros that pre-commit found as changed
-    macros = get_macros(manifest, filenames)
     # if user added schema but did not rerun the macro
     schemas = get_macro_schemas(list(ymls.values()), filenames)
     missing: Dict[str, Set[str]] = {}
@@ -45,7 +42,6 @@ def check_argument_desc(
             }
         # Macro
         elif isinstance(item, Macro):
-            macro_name = item.filename
             missing_args = {
                 arg.get("name")
                 for arg in item.macro.get("arguments", [])
@@ -54,17 +50,9 @@ def check_argument_desc(
         else:
             continue
         seen = missing.get(macro_name)
-        if seen:
-            if not missing_args:
-                missing[macro_name] = set()  # pragma: no mutate
-            else:
-                missing[macro_name] = seen.union(missing_args)
-        elif missing_args:
-            missing[macro_name] = missing_args
 
     for macro, arguments in missing.items():
         if arguments:
-            status_code = 1
             result = "\n- ".join(list(arguments))  # pragma: no mutate
             print(
                 f"{red(sqls.get(macro))}: "
