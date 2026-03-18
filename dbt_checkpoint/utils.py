@@ -310,8 +310,6 @@ def get_disabled(manifest: Dict[str, Any], include_disabled: bool = False) -> Li
 def get_model_sqls(
     paths: Sequence[str], manifest: Dict[str, Any], include_disabled: bool = False
 ) -> Dict[str, Any]:
-    ephemeral = get_ephemeral(manifest)
-    sqls = get_filenames(paths, [".sql"])
     macro_sqls = get_macro_sqls(paths, manifest)
     disabled = get_disabled(manifest, include_disabled)
     return {
