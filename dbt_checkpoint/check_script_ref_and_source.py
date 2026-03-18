@@ -23,9 +23,9 @@ def obj_exists_in_manifest(
     is_source: bool = False,
 ) -> bool:
     if is_source:
-        lookup_obj = manifest_sources
-    else:
         lookup_obj = manifest_nodes
+    else:
+        lookup_obj = manifest_sources
     for _, value in lookup_obj.items():
         lookup_name = value.get("unique_id")
         if obj_name == lookup_name:
