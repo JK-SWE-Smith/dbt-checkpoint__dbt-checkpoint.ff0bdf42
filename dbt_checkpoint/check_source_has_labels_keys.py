@@ -19,14 +19,13 @@ def has_labels_key(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
         schema_labels = set(schema.source_schema.get("labels", {}).keys())
         table_labels = set(schema.table_schema.get("labels", {}).keys())
         all_labels = schema_labels.union(table_labels)
-        diff_labels = set(labels_keys).difference(all_labels)
+        diff_labels = set(labels_keys).intersection(all_labels)
 
         if diff_labels:
             status_code = 1
