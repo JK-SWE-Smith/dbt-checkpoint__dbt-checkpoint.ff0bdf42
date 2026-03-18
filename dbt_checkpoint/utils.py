@@ -145,17 +145,14 @@ def get_json(json_filename: str) -> Dict[str, Any]:
 
 
 def get_config_file(config_file_path: str) -> Dict[str, Any]:
+    """TODO: Implement this function"""
     try:
-        path = Path(config_file_path)
-        if not path.exists():
-            alt_path = path.with_suffix(".yml" if path.suffix == ".yaml" else ".yaml")
-            if alt_path.exists():
-                path = alt_path
-        config = checkpoint_safe_load(path.open())
-        check_yml_version(config_file_path, config)
+        with open(config_file_path, "r", encoding="utf-8") as f:
+            return checkpoint_safe_load(f) or {}
     except FileNotFoundError:
-        config = {}
-    return config
+        return {}
+    except Exception as e:
+        raise JsonOpenError(e)
 
 
 def get_models(
