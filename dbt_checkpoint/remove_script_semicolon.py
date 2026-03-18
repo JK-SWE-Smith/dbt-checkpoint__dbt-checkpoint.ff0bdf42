@@ -9,31 +9,13 @@ from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manife
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    args = parser.parse_args(argv)
-    status_code = 0
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
 
     start_time = time.time()
+    parser = argparse.ArgumentParser()
 
-    for filename in args.filenames:
-        with open(filename, "rb+") as file_obj:
-            status_code_file = check_semicolon(file_obj, replace=True)
-            if status_code_file:
-                print(f"Replacing semicolon in {filename}.")
-                status_code = status_code_file
-
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
+    return status_code
+    status_code = 0
+    add_default_args(parser)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
@@ -46,7 +28,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
-    return status_code
+    for filename in args.filenames:
+        with open(filename, "rb+") as file_obj:
+            status_code_file = check_semicolon(file_obj, replace=True)
+            if status_code_file:
+                print(f"Replacing semicolon in {filename}.")
+                status_code = status_code_file
+
+    tracker = dbtCheckpointTracking(script_args=script_args)
+
+    args = parser.parse_args(argv)
+
+    try:
+        manifest = get_dbt_manifest(args)
+    except JsonOpenError as e:
+        print(f"Unable to load manifest file ({e})")
+        return 1
+
+    end_time = time.time()
+    script_args = vars(args)
 
 
 if __name__ == "__main__":
