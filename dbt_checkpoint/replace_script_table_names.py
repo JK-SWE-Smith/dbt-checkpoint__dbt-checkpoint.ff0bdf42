@@ -17,8 +17,6 @@ def get_ref_from_name(
     table_names = {table.split(".")[-1]: table for table in tables}
     models = manifest.get("nodes", {})
     for _, value in models.items():
-        # model name has to be unique
-        model_name = value.get("alias")
         table = table_names.pop(model_name, None)
         if table:
             tables.remove(table)
