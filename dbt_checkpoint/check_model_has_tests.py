@@ -16,42 +16,36 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    test_cnt: int,
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any], test_cnt: int, exclude_pattern: str, include_disabled: bool=False) -> int:
+    """Check that models have at least the minimum number of tests."""
+    # Get models from the manifest based on paths
+    models = get_models(
+        paths=paths,
+        manifest=manifest,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
 
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+    # If no models found, return success (nothing to check)
+    if not models:
+        return 0
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
+    # Check each model for test count
     for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
+        # Get tests associated with this model
+        tests = get_parent_childs(
+            manifest=manifest,
+            obj=model,
+            parent_node=None,
+            child_node="test",
+            exclude_pattern=exclude_pattern,
         )
-        tests = [test for test in childs if isinstance(test, Test)]
-        model_test_cnt = len(tests)
-        if model_test_cnt < test_cnt:
-            status_code = 1
-            print(
-                f"{model.filename}: "
-                f"has only {model_test_cnt} tests, but {test_cnt} are required.",
-            )
-    return status_code
+
+        # Check if the number of tests meets the minimum requirement
+        if len(tests) < test_cnt:
+            return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
