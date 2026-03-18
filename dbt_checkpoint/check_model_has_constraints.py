@@ -66,53 +66,42 @@ def check_constraints(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
-
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser, manifest=True, paths=True)
     parser.add_argument(
         "--constraints",
-        metavar='[{"type": "primary_key", "columns": ["column1", "column2"]}]',
         required=True,
-        type=str,
-        help="Set a constraints config to validate. The same schema as in dbt manifest",
-        action=ParseJson,
+        help="Path to the JSON file containing constraints",
+    )
+    parser.add_argument(
+        "--exclude",
+        default="",
+        help="Pattern to exclude files",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models",
     )
 
     args = parser.parse_args(argv)
 
     try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
+        constraints = JsonOpenError(args.constraints).json
+    except (ParseJson, JsonOpenError) as e:
+        print(f"Error opening constraints file: {e}")
         return 1
 
-    start_time = time.time()
-    status_code = check_constraints(
-        paths=args.filenames,
+    manifest = get_dbt_manifest(args)
+
+    return check_constraints(
+        paths=args.paths,
         manifest=manifest,
-        constraints=args.constraints,
+        constraints=constraints,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has constraints",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return status_code
 
 
 if __name__ == "__main__":
