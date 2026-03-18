@@ -31,7 +31,6 @@ def check_model_materialization_by_childs(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # Prepare the manifest to extract the materialization per model.
     nodes = manifest.get("nodes", {})
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
@@ -50,8 +49,7 @@ def check_model_materialization_by_childs(
             nodes.get(model.model_id).get("config").get("materialized")
         )
 
-        # Compare the number of childs with the threshold.
-        if nr_childs > threshold_childs and model_materialization == "view":
+        if nr_childs >= threshold_childs and model_materialization == "view":
             status_code = 1
             print(
                 f"{model.model_name}: "
@@ -71,35 +69,29 @@ def check_model_materialization_by_childs(
     return status_code
 
 
-def main(argv: List[str] = None) -> int:
+def main(argv: List[str]=None) ->int:
     """Run the pre-commit hook to check the materialization of the models.
 
     :param args: Command line arguments that are parsed, defaults to None.
     :return: The command line exit code.
     """
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser)
     parser.add_argument(
         "--threshold-childs",
         type=int,
+        help="Threshold for the number of childs from which onwards the materialization should be changed.",
         default=5,
-        help="Number of child threshold to change the materialization.",
     )
-
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as error_message:
-        print(f"Unable to load manifest file ({error_message})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
     status_code = check_model_materialization_by_childs(
-        paths=args.filenames,
+        paths=args.paths,
         manifest=manifest,
         threshold_childs=args.threshold_childs,
-        include_disabled=args.include_disabled,
+        include_disabled=not args.enabled,
     )
 
     return status_code
