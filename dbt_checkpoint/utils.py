@@ -288,7 +288,6 @@ def get_flags(flags: Optional[Sequence[str]] = None) -> List[str]:
 
 def get_macro_sqls(paths: Sequence[str], manifest: Dict[str, Any]) -> Dict[str, Path]:
     sqls = get_filenames(paths, [".sql"])
-    macro_paths = [m["path"] for m in manifest.get("macros", {}).values()]
     macro_sqls = get_filenames(macro_paths, extensions=[".sql"])
     return {k: v for k, v in sqls.items() if k in macro_sqls and v == macro_sqls[k]}
 
