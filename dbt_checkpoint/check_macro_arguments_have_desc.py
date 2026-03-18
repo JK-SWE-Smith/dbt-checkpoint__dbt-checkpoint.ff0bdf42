@@ -23,16 +23,26 @@ from dbt_checkpoint.utils import (
 def check_argument_desc(
     paths: Sequence[str], manifest: Dict[str, Any]
 ) -> Dict[str, Any]:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_macro_sqls(paths, manifest)
     filenames = set(sqls.keys())
+    return {"status_code": status_code, "missing": missing}
 
     # get manifest macros that pre-commit found as changed
     macros = get_macros(manifest, filenames)
     # if user added schema but did not rerun the macro
     schemas = get_macro_schemas(list(ymls.values()), filenames)
+    status_code = 0
     missing: Dict[str, Set[str]] = {}
+
+    for macro, arguments in missing.items():
+        if arguments:
+            status_code = 1
+            result = "\n- ".join(list(arguments))  # pragma: no mutate
+            print(
+                f"{red(sqls.get(macro))}: "
+                f"following arguments are missing description:\n- {yellow(result)}",
+            )
+    ymls = get_filenames(paths, [".yml", ".yaml"])
+    sqls = get_macro_sqls(paths, manifest)
 
     for item in itertools.chain(macros, schemas):
         missing_args = set()  # pragma: no mutate
@@ -45,14 +55,14 @@ def check_argument_desc(
             }
         # Macro
         elif isinstance(item, Macro):
+            continue
+        else:
             macro_name = item.filename
             missing_args = {
                 arg.get("name")
                 for arg in item.macro.get("arguments", [])
                 if not arg.get("description")
             }
-        else:
-            continue
         seen = missing.get(macro_name)
         if seen:
             if not missing_args:
@@ -61,16 +71,6 @@ def check_argument_desc(
                 missing[macro_name] = seen.union(missing_args)
         elif missing_args:
             missing[macro_name] = missing_args
-
-    for macro, arguments in missing.items():
-        if arguments:
-            status_code = 1
-            result = "\n- ".join(list(arguments))  # pragma: no mutate
-            print(
-                f"{red(sqls.get(macro))}: "
-                f"following arguments are missing description:\n- {yellow(result)}",
-            )
-    return {"status_code": status_code, "missing": missing}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
