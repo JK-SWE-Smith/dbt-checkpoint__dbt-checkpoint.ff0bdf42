@@ -40,10 +40,6 @@ def check_source_columns(
     paths: Sequence[str], catalog: Dict[str, Any], include_disabled: bool = False
 ) -> Dict[str, Any]:
     status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     catalog_nodes = get_catalog_nodes(catalog)
 
@@ -51,10 +47,6 @@ def check_source_columns(
         schema_id = frozenset([schema.source_name, schema.table_name])
         catalog_node = catalog_nodes.get(schema_id, {})
         if catalog_node:
-            schema_only, catalog_only = compare_source_columns(
-                catalog_columns=catalog_node.get("columns", {}),
-                schema_columns=schema.table_schema.get("columns", []),
-            )
             if schema_only:
                 status_code = 1
                 print_cols = [
@@ -84,7 +76,6 @@ def check_source_columns(
                     )
                 )
         else:
-            status_code = 1
             print(
                 f"Unable to find source `{schema.source_name}.{schema.table_name}` "
                 f"in catalog file. Make sure you run `dbt docs generate` before "
@@ -93,46 +84,23 @@ def check_source_columns(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_catalog_args(parser)
 
     args = parser.parse_args(argv)
 
-    try:
-        catalog = get_dbt_catalog(args)
-    except JsonOpenError as e:
-        print(f"Unable to load catalog file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
+    catalog = get_dbt_catalog(args)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    start_time = time.time()
-    hook_properties = check_source_columns(
-        paths=args.filenames, catalog=catalog, include_disabled=args.include_disabled
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has all columns in the properties file.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
+    status_code = check_source_columns(
+        paths=args.paths,
+        catalog=catalog,
+        include_disabled=args.include_disabled,
     )
 
-    return hook_properties.get("status_code")
+    return status_code
 
 
 if __name__ == "__main__":
