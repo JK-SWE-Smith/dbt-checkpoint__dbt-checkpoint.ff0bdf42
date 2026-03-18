@@ -14,20 +14,35 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_description(paths: Sequence[str], include_disabled: bool = False) -> Dict[str, Any]:
+def has_description(paths: Sequence[str], include_disabled: bool=False) -> Dict[
+    str, Any]:
+    """Check if sources have description."""
+    # Create a namespace to pass to get_dbt_manifest
+    class Args:
+        pass
+    
+    args = Args()
+    args.manifest = None
+    args.filenames = paths
+    args.include_disabled = include_disabled
+    
+    try:
+        manifest = get_dbt_manifest(args)
+    except JsonOpenError as e:
+        print(f"Unable to load manifest file ({e})")
+        return {"status_code": 1}
+    
+    source_schemas = get_source_schemas(manifest, paths, include_disabled)
+    
+    # Check if all sources have descriptions
     status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        if not schema.source_schema.get("description"):
+    for schema in source_schemas:
+        source_name = schema.get("name", "unknown")
+        description = schema.get("description", "")
+        if not description:
+            print(red(f"Source '{source_name}' does not have a description."))
             status_code = 1
-            print(
-                f'{red(f"{schema.source_name}.{schema.table_name}")}: '
-                f"does not have defined description.",
-            )
+    
     return {"status_code": status_code}
 
 
