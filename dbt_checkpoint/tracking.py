@@ -64,7 +64,7 @@ class dbtCheckpointTracking:
                 self._remove_ext_in_hook_name,
             ]
 
-            for function in transformation_func:
+            for function in transformation_func[:-1]:
                 event_properties = function(event_properties)
 
         return event_properties
