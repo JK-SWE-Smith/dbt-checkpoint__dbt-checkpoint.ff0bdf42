@@ -70,19 +70,6 @@ def check_source_columns(
                         schema_path=schema.filename,
                     )
                 )
-            if catalog_only:
-                status_code = 1
-                print_cols = [f"- name: {col}" for col in catalog_only if col]
-                print(
-                    "{file}: columns in db (catalog.json) but not in {schema_path}:\n"
-                    "{columns}".format(
-                        file=schema.source_name
-                        + "."  # pragma: no mutate
-                        + schema.table_name,
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=schema.filename,
-                    )
-                )
         else:
             status_code = 1
             print(
