@@ -17,41 +17,71 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    required_tests: Dict[str, int],
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    required_tests: Dict[str, int], include_disabled: bool=False) -> Dict[
+    str, Any]:
+    """Check that sources have a number of tests by test type."""
+    
+    # Get parent-child relationships for the given paths
+    parent_childs = get_parent_childs(
+        paths=paths,
+        manifest=manifest,
+        include_disabled=include_disabled,
+    )
+    
+    # Results tracking
+    errors = []
     status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        childs = get_parent_childs(
-            manifest=manifest,
-            obj=schema,
-            manifest_node="child_map",
-            node_types=["test"],
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_type), lambda x: x.test_type
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{schema.source_name}.{schema.table_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
+    
+    # Get source schemas to find test information
+    sources = list(parent_childs.keys())
+    if not sources:
+        return {"status_code": status_code, "errors": errors}
+    
+    schema = get_source_schemas(
+        manifest=manifest,
+        sources=sources,
+    )
+    
+    # For each source, check test counts
+    for parent, children in parent_childs.items():
+        # Get tests for this source
+        source_tests = schema.get(parent, {})
+        
+        # Count tests by type
+        data_test_cnt = 0
+        schema_test_cnt = 0
+        
+        # Check tests on the source itself (not columns)
+        if "" in source_tests:
+            for test in source_tests.get("", {}).get("tests", []):
+                test_type = test.get("type", "data") if isinstance(test, dict) else "data"
+                if test_type == "schema":
+                    schema_test_cnt += 1
+                else:
+                    data_test_cnt += 1
+        
+        # Check tests on columns
+        for child in children:
+            child_tests = source_tests.get(child, {}).get("tests", [])
+            for test in child_tests:
+                test_type = test.get("type", "data") if isinstance(test, dict) else "data"
+                if test_type == "schema":
+                    schema_test_cnt += 1
+                else:
+                    data_test_cnt += 1
+        
+        # Check against required counts
+        for test_type, required_cnt in required_tests.items():
+            actual_cnt = data_test_cnt if test_type == "data" else schema_test_cnt
+            if actual_cnt < required_cnt:
+                errors.append(
+                    f"Source {parent} has {actual_cnt} {test_type} tests, "
+                    f"required {required_cnt}"
                 )
-    return {"status_code": status_code}
+                status_code = 1
+    
+    return {"status_code": status_code, "errors": errors}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -79,18 +109,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     required_tests = {}
-
-    for test_type, cnt in args.tests.items():
-        allowed_types = ["data", "schema"]
-        if test_type not in allowed_types:
-            parser.error(
-                f"Test type {test_type} is not one of allowed types {allowed_types}"
-            )
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
 
     start_time = time.time()
     hook_properties = check_test_cnt(
