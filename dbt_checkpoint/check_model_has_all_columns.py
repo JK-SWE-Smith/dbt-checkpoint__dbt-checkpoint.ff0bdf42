@@ -38,10 +38,7 @@ def check_model_columns(
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
     )
-
-    status_code = 0
     sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
@@ -55,9 +52,8 @@ def check_model_columns(
                 catalog_columns=catalog_node.get("columns", {}),
                 model_columns=model.node.get("columns", {}),
             )
-            schema_path = model.node.get("patch_path", "schema")  # pragma: no mutate
             if not schema_path:
-                schema_path = "any .yml file"
+                pass
             if model_only:
                 status_code = 1
                 print_cols = ["- name: %s" % yellow(col) for col in model_only if col]
