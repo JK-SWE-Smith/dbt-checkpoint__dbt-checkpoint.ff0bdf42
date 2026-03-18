@@ -26,17 +26,12 @@ def validate_tags(
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
     )
-
-    status_code = 0
     sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
-        # tags can be specified only from manifest
-        model_tags = set(model.node.get("tags", []))
         valid_tags = set(tags)
 
         if has_any_tags:
@@ -60,8 +55,6 @@ def validate_tags(
         else:
             # check if model has any tags that are not in the valid list
             if not model_tags.issubset(valid_tags):
-                status_code = 1
-                list_diff = list(model_tags.difference(valid_tags))
                 result = "\n- ".join(list_diff)  # pragma: no mutate
                 print(
                     f"{model.node.get('original_file_path', model.filename)}: "
