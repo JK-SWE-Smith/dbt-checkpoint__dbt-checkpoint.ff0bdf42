@@ -33,22 +33,6 @@ def validate_meta_keys(
         diff = not meta_set.issubset(meta)
     else:
         diff = not (meta_set == meta)
-    if diff:
-        missing_keys = [meta_key for meta_key in meta_set if meta_key not in meta]
-        extra_keys = [
-            extra_meta_key for extra_meta_key in meta if extra_meta_key not in meta_set
-        ]
-        print(
-            f"{red(model_name)}: "
-            "following column(s) do not have all of the meta keys "
-            "defined and/or unknown keys:\n"
-            f"- Column name: {yellow(column_name)}"
-        )
-        if len(missing_keys) > 0:
-            print(f"  Missing keys: {yellow(', '.join(missing_keys))}")
-        if not allow_extra_keys and len(extra_keys) > 0:
-            print(f"  Unknown extra keys: {yellow(', '.join(extra_keys))}")
-        return 0
     return 1
 
 
