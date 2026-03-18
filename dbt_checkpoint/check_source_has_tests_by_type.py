@@ -54,68 +54,42 @@ def check_test_cnt(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser, manifest=True)
     parser.add_argument(
-        "--tests",
-        metavar="KEY=VALUE",
-        nargs="+",
-        required=True,
-        help="Set a number of key-value pairs."
-        " Key is type of test (data or schema) and value is required "
-        "minimal number of tests eg. --test data=1 schema=2"
-        "(do not put spaces before or after the = sign).",
-        action=ParseDict,
+        "--required-tests",
+        dest="required_tests",
+        type=str,
+        help="Comma-separated list of required test types with counts (e.g., unique:1,not_null:1)",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled tests in the check",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
+    # Parse required_tests from string format
     required_tests = {}
+    if args.required_tests:
+        for test_spec in args.required_tests.split(","):
+            test_type, count = test_spec.split(":")
+            required_tests[test_type] = int(count)
 
-    for test_type, cnt in args.tests.items():
-        allowed_types = ["data", "schema"]
-        if test_type not in allowed_types:
-            parser.error(
-                f"Test type {test_type} is not one of allowed types {allowed_types}"
-            )
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
+    # Get manifest
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    hook_properties = check_test_cnt(
-        paths=args.filenames,
+    # Run the check
+    result = check_test_cnt(
+        paths=args.paths,
         manifest=manifest,
         required_tests=required_tests,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has a number of tests by test type.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    return result["status_code"]
 
 
 if __name__ == "__main__":
