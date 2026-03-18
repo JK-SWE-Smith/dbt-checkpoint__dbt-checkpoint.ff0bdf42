@@ -27,7 +27,6 @@ def check_parents_schema(
     blacklist = blacklist or []
     whitelist = whitelist or []
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
@@ -41,7 +40,7 @@ def check_parents_schema(
         )
         for parent in parents:
             db = parent.node.get("schema")
-            if (whitelist and db not in whitelist) or db in blacklist:
+            if (whitelist and db in whitelist) or db in blacklist:
                 status_code = 1
                 print(
                     f"{model.model_name}: "
@@ -51,37 +50,27 @@ def check_parents_schema(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    white_black = parser.add_mutually_exclusive_group()
-
-    white_black.add_argument(
-        "--whitelist",
-        nargs="+",
-        help="Whitelisted schemas.",
-    )
-
-    white_black.add_argument(
+    parser.add_argument(
         "--blacklist",
         nargs="+",
-        help="Blacklisted schemas.",
+        help="Schemas to blacklist",
+    )
+    parser.add_argument(
+        "--whitelist",
+        nargs="+",
+        help="Schemas to whitelist",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models",
     )
 
-    args = parser.parse_args(argv)
+    args = add_default_args(parser, argv)
+    manifest = get_dbt_manifest(args)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    if not (args.blacklist or args.whitelist):
-        print("Please specify at least one `--blacklist` or `--whitelist` option.")
-        return 1
-
-    start_time = time.time()
     status_code = check_parents_schema(
         paths=args.filenames,
         manifest=manifest,
@@ -89,22 +78,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         whitelist=args.whitelist,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model parents schema",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
     return status_code
 
 
