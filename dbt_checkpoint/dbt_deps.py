@@ -34,7 +34,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     config = get_config_file(args.config)
 
-    cmd = prepare_cmd(args.global_flags, args.cmd_flags, config)
+    cmd = prepare_cmd(args.global_flags, args.cmd_flags, args.config)
     return run_dbt_cmd(cmd)
 
 
