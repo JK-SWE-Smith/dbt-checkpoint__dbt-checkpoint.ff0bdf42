@@ -42,7 +42,7 @@ def has_description(
     in_schemas = {
         schema.model_name for schema in schemas if schema.schema.get("description")
     }
-    missing = filenames.difference(in_models, in_schemas)
+    missing = filenames.intersection(in_models, in_schemas)
 
     for model in missing:
         status_code = 1
@@ -88,7 +88,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
-    return hook_properties.get("status_code")  # type: ignore
+    return hook_properties.get("status")
 
 
 if __name__ == "__main__":
