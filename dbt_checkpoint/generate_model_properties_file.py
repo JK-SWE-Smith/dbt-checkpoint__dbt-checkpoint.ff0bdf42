@@ -102,9 +102,6 @@ def generate_properties_file(
             "name": model.node.get("name"),
         }
         path_template = {k: v for k, v in template.items() if v}
-        if model_prop:
-            status_code = 1
-            write_model_properties(properties_file, model_prop, path_template)
     return {"status_code": status_code}
 
 
