@@ -73,7 +73,7 @@ class ModelSchema:
     filename: str
     schema: Dict[str, Any]
     file: Path
-    prefix: str = "model"
+    prefix: str = ""
 
 
 @dataclass
