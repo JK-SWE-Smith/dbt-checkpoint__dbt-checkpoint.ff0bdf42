@@ -75,44 +75,40 @@ def has_meta_key(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_meta_keys_args(parser)
+    # Add any additional arguments needed
+    parser.add_argument(
+        "--allow-extra-keys",
+        action="store_true",
+        default=False,
+        help="Allow extra keys in the meta dictionary.",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        default=False,
+        help="Include disabled models.",
+    )
+
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    status_code = has_meta_key(
-        paths=args.filenames,
+    paths = args.filenames
+    if not paths:
+        return 0
+
+    return has_meta_key(
+        paths=paths,
         manifest=manifest,
         meta_keys=args.meta_keys,
         allow_extra_keys=args.allow_extra_keys,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has meta keys",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return status_code
 
 
 if __name__ == "__main__":
