@@ -368,15 +368,6 @@ def get_source_schemas(
                 continue
             source_name = source.get("name")
             tables = source.pop("tables", [])
-            for table in tables:
-                table_name = table.get("name")
-                yield SourceSchema(
-                    source_name=source_name,
-                    table_name=table_name,
-                    filename=yml_file.stem,
-                    source_schema=source,
-                    table_schema=table,
-                )
 
 
 def get_exposures(
