@@ -25,7 +25,6 @@ def has_meta_key(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
@@ -34,7 +33,7 @@ def has_meta_key(
         if allow_extra_keys:
             diff = not set(meta_keys).issubset(set(schema_meta | table_meta))
         else:
-            diff = not (set(meta_keys) == schema_meta | table_meta)
+            diff = not (set(meta_keys) == schema_meta) | table_meta
         if diff:
             status_code = 1
             print(
@@ -45,42 +44,32 @@ def has_meta_key(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) ->int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-    add_meta_keys_args(parser)
+    parser = add_default_args(parser)
+    parser = add_meta_keys_args(parser)
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled sources",
+    )
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
+    manifest = get_dbt_manifest(args)
+
+    if args.meta_keys is None:
+        print("'meta-keys' are required")
         return 1
 
-    start_time = time.time()
-    hook_properties = has_meta_key(
-        paths=args.filenames,
+    status_code = has_meta_key(
+        paths=args.paths,
         meta_keys=args.meta_keys,
         allow_extra_keys=args.allow_extra_keys,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
+    ).get("status_code", 1)
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has keys in the meta part.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    return status_code
 
 
 if __name__ == "__main__":
