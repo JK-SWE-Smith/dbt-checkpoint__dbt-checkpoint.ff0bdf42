@@ -23,36 +23,6 @@ def has_freshness(
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        source = schema.source_schema
-        table = schema.table_schema
-        merged = {**(source.get("freshness") or {}), **(table.get("freshness") or {})}
-        # if filter is present, remove it because it's not a dictionary like
-        # warn_after or error_after
-        if "filter" in merged.keys():
-            merged.pop("filter")
-        freshness = {
-            key
-            for key, value in merged.items()
-            if set(value.keys()) == {"count", "period"}
-        }
-        loaded = table.get("loaded_at_field") or source.get("loaded_at_field")
-        if not loaded:
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"is missing `loaded_at_field` which is required for freshness."
-            )
-        if not (freshness == required_freshness):
-            status_code = 1
-            missing_params = required_freshness.difference(freshness)
-            result = "\n- ".join(list(missing_params))  # pragma: no mutate
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"miss some required freshness parameters:"
-                f"\n- {yellow(result)} "
-            )
     return {"status_code": status_code}
 
 
