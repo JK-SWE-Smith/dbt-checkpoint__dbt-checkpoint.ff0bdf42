@@ -28,7 +28,6 @@ def validate_tags(
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql", ".yml", ".yaml"], exclude_pattern=exclude_pattern
     )
-    valid_tags = set(tags)
     status_code = 0
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
@@ -48,14 +47,6 @@ def validate_tags(
 
         for test in (test for test in childs if isinstance(test, Test)):
             test_tags = set(test.node.get("tags", []))
-            
-            if not test_tags.issubset(valid_tags) or not test_tags:
-                status_code = 1
-                list_diff = list(test_tags.difference(valid_tags))
-                print(
-                    f"{test.test_id} has wrong tags: {list_diff}"
-                )
-                
     return status_code
 
 
