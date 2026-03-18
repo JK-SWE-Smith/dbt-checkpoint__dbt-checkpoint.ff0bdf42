@@ -110,12 +110,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    try:
         catalog = get_dbt_catalog(args)
     except JsonOpenError as e:
         print(f"Unable to load catalog file ({e})")
@@ -142,7 +136,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         paths=args.filenames,
         manifest=manifest,
         catalog=catalog,
-        required_columns=required_columns,
+        required_columns=args.columns,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
