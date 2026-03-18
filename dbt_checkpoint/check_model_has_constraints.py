@@ -35,7 +35,6 @@ def has_constraints(constraints:Sequence[Dict[str, Any]], model:Model) -> bool:
 
 
 def is_incremental_or_table(model:Model) -> bool:
-    materialized = model.node.get("config").get("materialized")
     return (materialized == "table" or materialized == "incremental")
 
 
