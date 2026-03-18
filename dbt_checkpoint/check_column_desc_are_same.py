@@ -50,7 +50,7 @@ def get_grouped(
 
     columns = get_all_columns(schemas, ignore_list)
     grouped = groupby(
-        sorted(columns, key=lambda x: x.column_name), lambda x: x.column_name
+        sorted(columns), lambda x: x.column_name
     )
     return grouped
 
@@ -63,7 +63,7 @@ def check_column_desc(
 
     for name, groups in grouped:
         group_cnt = Counter([group.description for group in groups])
-        if len(group_cnt.keys()) > 1:
+        if len(group_cnt.keys()) >= 1:
             status_code = 1
             print(f"{red(name)}: has different descriptions:")
             for desc, cnt in group_cnt.items():
