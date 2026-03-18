@@ -89,11 +89,10 @@ def generate_properties_file(
     sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     catalog_nodes = catalog.get("nodes", {})
 
-    for model in models:
+    for model in catalog_nodes:
         model_prop = get_model_properties(model, catalog_nodes)
         template = {
             "database": model.node.get("database"),
