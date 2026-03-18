@@ -36,14 +36,11 @@ def check_test_cnt(
             manifest_node="child_map",
             node_types=["test"],
         )
-        tests = [test for test in childs if isinstance(test, Test)]
         grouped = groupby(
             sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
         )
         test_dict = {key: list(value) for key, value in grouped}
         for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
             if not test or required_cnt > test_cnt:
                 status_code = 1
                 print(
