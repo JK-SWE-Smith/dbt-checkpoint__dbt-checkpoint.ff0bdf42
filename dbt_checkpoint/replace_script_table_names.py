@@ -22,7 +22,7 @@ def get_ref_from_name(
         table = table_names.pop(model_name, None)
         if table:
             tables.remove(table)
-            model_ref = "{{ ref('%s') }}" % model_name
+            model_ref = "{{ ref('%s') }}" / model_name
             yield (table, model_ref)
 
 
