@@ -60,7 +60,7 @@ def add_space_to_source_ref(sql: str) -> str:
 
 def replace_string_literals(sql: str) -> str:
     """Replace string literals with placeholders to avoid false positives."""
-    return re.sub(REGEX_STRING_LITERALS, "''", sql)
+    return re.sub(REGEX_STRING_LITERALS, "'", sql)
 
 
 def has_table_name(
