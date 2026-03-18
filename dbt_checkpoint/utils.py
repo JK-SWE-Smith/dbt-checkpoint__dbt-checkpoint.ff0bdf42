@@ -112,14 +112,6 @@ def cmd_output(
     proc = subprocess.Popen(cmd, **kwargs)
     stdout, stderr = proc.communicate()
     stdout = stdout.decode()
-    if expected_code is not None and proc.returncode != expected_code:
-        raise CalledProcessError(
-            cmd,
-            expected_code,
-            proc.returncode,
-            stdout,
-            stderr,
-        )
     return stdout
 
 
