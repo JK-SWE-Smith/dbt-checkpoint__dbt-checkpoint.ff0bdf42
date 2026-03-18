@@ -71,68 +71,53 @@ def validate_tags(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) ->int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     parser.add_argument(
         "--tags",
         nargs="+",
-        required=True,
-        help="A list of tags that models can have.",
+        help="List of valid tags.",
     )
-
-    opt_args = parser.add_mutually_exclusive_group()
-
-    opt_args.add_argument(
-        "--has-any-tags",
-        action="store_true",
-        required=False,
-        help="True/False check if the model has at least one valid tag",
+    parser.add_argument(
+        "--exclude",
+        type=str,
+        help="Exclude pattern for files.",
     )
-
-    opt_args.add_argument(
-        "--has-all-tags",
+    parser.add_argument(
+        "--any-tags",
         action="store_true",
-        required=False,
-        help="True/False check if the model has all expected tags",
+        help="Check if model has any of the provided tags.",
+    )
+    parser.add_argument(
+        "--all-tags",
+        action="store_true",
+        help="Check if model has all of the provided tags.",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models.",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    status_code = validate_tags(
-        paths=args.filenames,
+    tags = args.tags or []
+    exclude_pattern = args.exclude or ""
+
+    return validate_tags(
+        paths=args.paths,
         manifest=manifest,
-        tags=args.tags,
-        has_all_tags=args.has_all_tags,
-        has_any_tags=args.has_any_tags,
-        exclude_pattern=args.exclude,
+        tags=tags,
+        exclude_pattern=exclude_pattern,
+        has_any_tags=args.any_tags,
+        has_all_tags=args.all_tags,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model tags",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return status_code
 
 
 if __name__ == "__main__":
