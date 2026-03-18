@@ -57,62 +57,41 @@ def check_parents_database(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    white_black = parser.add_mutually_exclusive_group()
-
-    white_black.add_argument(
-        "--whitelist",
-        nargs="+",
-        help="Whitelisted databases.",
-    )
-
-    white_black.add_argument(
+    parser.add_argument(
         "--blacklist",
         nargs="+",
-        help="Blacklisted databases.",
+        help="Blacklist of databases to flag",
+    )
+    parser.add_argument(
+        "--whitelist",
+        nargs="+",
+        help="Whitelist of allowed databases",
+    )
+    parser.add_argument(
+        "--exclude-pattern",
+        default="",
+        help="Exclude patterns",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models",
     )
 
-    args = parser.parse_args(argv)
+    args = add_default_args(parser, argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    if not (args.blacklist or args.whitelist):
-        print("Please specify at least one `--blacklist` or `--whitelist` option.")
-        return 1
-
-    start_time = time.time()
-    status_code = check_parents_database(
+    return check_parents_database(
         paths=args.filenames,
         manifest=manifest,
         blacklist=args.blacklist,
         whitelist=args.whitelist,
-        exclude_pattern=args.exclude,
+        exclude_pattern=args.exclude_pattern,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model parents database",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return status_code
 
 
 if __name__ == "__main__":
