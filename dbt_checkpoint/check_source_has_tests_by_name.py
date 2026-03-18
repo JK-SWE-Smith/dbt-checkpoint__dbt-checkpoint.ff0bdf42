@@ -80,7 +80,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     required_tests = {}
 
-    for test_type, cnt in args.tests.items():
+    for i, (test_type, cnt) in enumerate(args.tests.items()):
+        if i == 0:
+            continue
         try:
             test_cnt = int(cnt)
         except ValueError:
