@@ -14,42 +14,43 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_parents_model_name_prefix(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    blacklist: Optional[Sequence[str]],
-    whitelist: Optional[Sequence[str]],
-    include_disabled: bool = False,
-) -> int:
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    blacklist = blacklist or []
-    whitelist = whitelist or []
+def check_parents_model_name_prefix(paths: Sequence[str], manifest: Dict[
+    str, Any], blacklist: Optional[Sequence[str]], whitelist: Optional[
+    Sequence[str]], include_disabled: bool=False) ->int:
+    """TODO: Implement this function"""
+    # Get all filenames from paths
+    filenames = get_filenames(paths)
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # Get models from manifest for these filenames
+    models = get_models(manifest, filenames, include_disabled)
 
-    for model in models:
-        parents = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="parent_map",
-                node_types=["model"],
-            )
-        )
+    # Determine which prefixes to check against
+    # If whitelist is provided, use it; otherwise use blacklist
+    prefixes = whitelist if whitelist is not None else blacklist
+    if prefixes is None:
+        return 0  # Nothing to check
+
+    # Determine if we're using whitelist (must match) or blacklist (must not match)
+    is_whitelist = whitelist is not None
+
+    # Get parent-child relationships from manifest
+    parent_childs = get_parent_childs(manifest, filenames, include_disabled)
+
+    # Check each parent model name against the prefixes
+    for child, parents in parent_childs.items():
         for parent in parents:
-            model_name = os.path.basename(parent.model_name)
-            if ((whitelist and not any(model_name.startswith(w) for w in whitelist))
-                    or (blacklist and any(model_name.startswith(b) for b in blacklist))):
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid model name prefix "
-                    f"{model_name}.",
-                )
-    return status_code
+            parent_name = parent.get("name", "")
+
+            if is_whitelist:
+                # Whitelist: parent name MUST start with at least one prefix
+                if not any(parent_name.startswith(prefix) for prefix in prefixes):
+                    return 1
+            else:
+                # Blacklist: parent name must NOT start with any prefix
+                if any(parent_name.startswith(prefix) for prefix in prefixes):
+                    return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -71,12 +72,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
 
     if not (args.blacklist or args.whitelist):
         print("Please specify at least one `--blacklist` or `--whitelist` option.")
