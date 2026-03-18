@@ -29,90 +29,81 @@ def validate_keys(
         return expected == actual
 
 
-def has_meta_key(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-    exclude_pattern: str = "",
-    include_disabled: bool = False,
-) -> int:
-    # Discover related SQL files when yaml files are changed
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql", ".yml", ".yaml"], exclude_pattern=exclude_pattern
+def has_meta_key(paths: Sequence[str], manifest: Dict[str, Any], meta_keys:
+    Sequence[str], allow_extra_keys: bool, exclude_pattern: str='',
+    include_disabled: bool=False) ->int:
+    """TODO: Implement this function"""
+    # Get models from manifest based on paths
+    models = get_models(
+        manifest=manifest,
+        paths=paths,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
     
+    # Get schema files and SQL files to validate
+    schemas = get_model_schemas(manifest=manifest, paths=paths)
+    sqls = get_model_sqls(manifest=manifest, paths=paths)
+    
+    # Combine all paths to check
+    filenames = get_filenames(paths=paths)
+    
+    # Get missing files that should be checked
+    missing = get_missing_file_paths(filenames=filenames, schemas=schemas, sqls=sqls)
+    
+    # Filter models to only include those that are not missing
+    valid_models = [model for model in models if model.get("path") not in missing]
+    
     status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # if user added schema but did not rerun the model
-    schemas = get_model_schemas(list(ymls.values()), filenames)
-    # convert to sets
-    in_models = {
-        model.filename
-        for model in models
-        if validate_keys(model.node.get("meta", {}).keys(), meta_keys, allow_extra_keys)
-    }
-    in_schemas = {
-        schema.model_name
-        for schema in schemas
-        if validate_keys(
-            schema.schema.get("meta", {}).keys(), meta_keys, allow_extra_keys
-        )
-    }
-    missing = filenames.difference(in_models, in_schemas)
-
-    for model in missing:
-        status_code = 1
-        result = "\n- ".join(list(meta_keys))  # pragma: no mutate
-        print(
-            f"{sqls.get(model)}: "
-            f"does not have some of the meta keys defined:\n- {result}",
-        )
+    for model in valid_models:
+        # Get the model's meta dictionary
+        model_meta = model.get("meta", {})
+        
+        # Get the meta keys from the model
+        actual_keys = model_meta.keys()
+        
+        # Validate that the model has the required meta keys
+        if not validate_keys(actual_keys, meta_keys, allow_extra_keys):
+            print(f"Model {model.get('name')} does not have required meta keys.")
+            status_code = 1
+    
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_meta_keys_args(parser)
+    # Add any additional arguments needed
+    parser.add_argument(
+        "--allow-extra-keys",
+        action="store_true",
+        default=False,
+        help="Allow extra keys in the meta dictionary.",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        default=False,
+        help="Include disabled models.",
+    )
+
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    status_code = has_meta_key(
-        paths=args.filenames,
+    paths = args.filenames
+    if not paths:
+        return 0
+
+    return has_meta_key(
+        paths=paths,
         manifest=manifest,
         meta_keys=args.meta_keys,
         allow_extra_keys=args.allow_extra_keys,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has meta keys",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return status_code
 
 
 if __name__ == "__main__":
