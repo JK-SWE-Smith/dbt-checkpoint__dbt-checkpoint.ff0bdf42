@@ -114,8 +114,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
