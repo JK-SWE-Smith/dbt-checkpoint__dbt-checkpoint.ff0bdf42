@@ -12,34 +12,22 @@ from dbt_checkpoint.utils import (
 )
 
 
-def _find_inconsistent_objects(
-    manifest_objects: Dict[str, Any],
-    catalog_objects: Dict[str, Any],
-    objects: list,
-    results: set,
-):
-    for object in objects:
-        result = {}
-        if strings_differ_in_case(
-            manifest_objects[object].get("database", ""),
-            catalog_objects[object].get("metadata", {}).get("database", ""),
-        ):
-            result["manifest"] = manifest_objects[object].get("database")
-            result["catalog"] = catalog_objects[object].get("metadata").get("database")
+def _find_inconsistent_objects(manifest_objects: Dict[str, Any],
+    catalog_objects: Dict[str, Any], objects: list, results: set):
+    for obj in objects:
+        manifest_obj = manifest_objects.get(obj)
+        catalog_obj = catalog_objects.get(obj)
 
-        if strings_differ_in_case(
-            manifest_objects[object].get("schema", ""),
-            catalog_objects[object].get("metadata", {}).get("schema", ""),
-        ):
-            result["manifest"] = (
-                f"{manifest_objects[object].get('database')}.{manifest_objects[object].get('schema')}"
-            )
-            result["catalog"] = (
-                f"{catalog_objects[object].get('metadata').get('database')}.{catalog_objects[object].get('metadata').get('schema')}"
-            )
-        if result:
-            result_message = f"{red(result['manifest'])} in dbt project (manifest) does not match {red(result['catalog'])} in database (catalog)"
-            results.add(result_message)
+        if manifest_obj and catalog_obj:
+            manifest_database = manifest_obj.get("database")
+            catalog_database = catalog_obj.get("database")
+
+            if manifest_database and catalog_database:
+                if strings_differ_in_case(manifest_database, catalog_database):
+                    results.add(
+                        f"Inconsistent casing for {obj}: "
+                        f"manifest='{manifest_database}', catalog='{catalog_database}'"
+                    )
 
 
 def check_database_casing_consistency(
@@ -77,19 +65,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     add_catalog_args(parser)
 
     args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-    try:
-        catalog = get_dbt_catalog(args)
-    except JsonOpenError as e:
-        print(f"Unable to load catalog file ({e})")
-        return 1
     status_code = check_database_casing_consistency(manifest, catalog)
-    return status_code  # type: ignore
+    return status_code
 
 
 if __name__ == "__main__":
