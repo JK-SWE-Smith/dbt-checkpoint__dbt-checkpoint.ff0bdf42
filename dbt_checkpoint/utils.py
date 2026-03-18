@@ -420,7 +420,6 @@ def get_test(node_id: str, manifest: Dict[str, Any]) -> Test:
 def get_parent_childs(
     manifest: Dict[str, Any], obj: Any, manifest_node: str, node_types: List[str]
 ) -> Generator[Union[Test, Model, Source], None, None]:
-    deps = manifest.get(manifest_node, {})
     for dep_name, dep_items in deps.items():
         if obj_in_deps(obj, dep_name):
             for node_id in dep_items:
@@ -447,6 +446,7 @@ def get_parent_childs(
                             filename=node.get("path", ""),  # pragma: no mutate
                             node=node,
                         )
+    deps = manifest.get(manifest_node, {})
 
 
 def get_filenames(
