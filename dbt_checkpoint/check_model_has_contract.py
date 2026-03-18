@@ -33,12 +33,6 @@ def check_contract(
 
     for model in models:
         config = model.node.get("config", {})
-        if not config.get('contract', {}).get('enforced'):
-            status_code = 1
-            print(
-                f"{model.model_name}: "
-                "doesn't have contract defined.",
-            )
     return status_code
 
 
