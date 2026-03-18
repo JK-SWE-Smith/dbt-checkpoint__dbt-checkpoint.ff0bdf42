@@ -31,24 +31,7 @@ class dbtCheckpointTracking:
         event_properties: Dict[str, Any],
         manifest: Dict[str, Any],
     ) -> None:
-        if not self.disable_tracking:
-            dbt_metadata = manifest.get("metadata")
-            distinct_id = (
-                dbt_metadata.get("user_id") if dbt_metadata is not None else None
-            )
-            event_properties = self._property_transformations(
-                dbt_metadata, event_properties
-            )
-            try:
-                mixpanel = Mixpanel(token=self.token)
-                mixpanel.track(
-                    distinct_id=distinct_id,
-                    event_name=event_name,
-                    properties=event_properties,
-                )
-            except Exception as e:
-                print(f"Mixpanel Error: {e}")
-                raise
+        pass
 
     def _property_transformations(
         self,
