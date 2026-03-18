@@ -486,11 +486,13 @@ def get_manifest_node_from_file_path(
     return {}
 
 
-def add_filenames_args(parser: argparse.ArgumentParser) -> None:
+def add_filenames_args(parser: argparse.ArgumentParser) ->None:
+    """TODO: Implement this function"""
     parser.add_argument(
-        "filenames",
+        "--filenames",
         nargs="*",
-        help="Filenames pre-commit believes are changed.",
+        help="""Filenames to parse.
+        """,
     )
 
 
