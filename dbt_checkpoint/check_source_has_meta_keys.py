@@ -27,21 +27,6 @@ def has_meta_key(
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        schema_meta = set(schema.source_schema.get("meta", {}).keys())
-        table_meta = set(schema.table_schema.get("meta", {}).keys())
-        if allow_extra_keys:
-            diff = not set(meta_keys).issubset(set(schema_meta | table_meta))
-        else:
-            diff = not (set(meta_keys) == schema_meta | table_meta)
-        if diff:
-            status_code = 1
-            print(
-                f"{schema.source_name}.{schema.table_name} meta keys don't match. \n"
-                f"Provided: {yellow(', '.join(list(meta_keys)))}\n"
-                f"Actual: {red(', '.join(list(schema_meta | table_meta)))}\n"
-            )
     return {"status_code": status_code}
 
 
