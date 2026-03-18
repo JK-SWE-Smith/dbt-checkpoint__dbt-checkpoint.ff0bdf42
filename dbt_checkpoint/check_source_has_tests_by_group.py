@@ -23,27 +23,13 @@ def check_test_cnt(
     test_cnt: int,
     include_disabled: bool = False,
 ) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=schema,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
 
         tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
         required_test_count = 0
         for test in test_group:
             if test_dict.get(test):
