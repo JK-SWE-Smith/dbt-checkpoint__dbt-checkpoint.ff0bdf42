@@ -555,12 +555,11 @@ def add_disabled_args(parser: argparse.ArgumentParser) -> None:
 
 
 def add_default_args(parser: argparse.ArgumentParser) -> None:
+    """Add default arguments to the parser."""
     add_filenames_args(parser)
-    add_manifest_args(parser)
     add_config_args(parser)
-    add_tracking_args(parser)
-    add_exclude_args(parser)
-    add_disabled_args(parser)
+    add_manifest_args(parser)
+    add_catalog_args(parser)
 
 
 def add_dbt_cmd_args(parser: argparse.ArgumentParser) -> None:
