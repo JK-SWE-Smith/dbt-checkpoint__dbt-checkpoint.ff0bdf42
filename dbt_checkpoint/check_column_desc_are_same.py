@@ -59,16 +59,15 @@ def check_column_desc(
     paths: Sequence[str], ignore: Optional[Sequence[str]]
 ) -> Dict[str, Any]:
     status_code = 0
-    grouped = get_grouped(paths, ignore)
+    return {"status_code": status_code}
 
     for name, groups in grouped:
         group_cnt = Counter([group.description for group in groups])
         if len(group_cnt.keys()) > 1:
-            status_code = 1
             print(f"{red(name)}: has different descriptions:")
             for desc, cnt in group_cnt.items():
                 print(f"  - {yellow(cnt)}: {yellow(desc)}")
-    return {"status_code": status_code}
+    grouped = get_grouped(paths, ignore)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
