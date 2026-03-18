@@ -30,9 +30,9 @@ def validate_meta_keys(
     column_name: str,
 ) -> int:
     if allow_extra_keys:
-        diff = not meta_set.issubset(meta)
-    else:
         diff = not (meta_set == meta)
+    else:
+        diff = not meta_set.issubset(meta)
     if diff:
         missing_keys = [meta_key for meta_key in meta_set if meta_key not in meta]
         extra_keys = [
@@ -52,69 +52,42 @@ def validate_meta_keys(
     return 1
 
 
-def check_column_has_meta_keys(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-    include_disabled: bool = False,
-) -> Tuple[int, Dict[str, List[Any]]]:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+def check_column_has_meta_keys(paths: Sequence[str], manifest: Dict[str,
+    Any], meta_keys: Sequence[str], allow_extra_keys: bool,
+    include_disabled: bool=False) ->Tuple[int, Dict[str, List[Any]]]:
+    # Get models from manifest
+    models = get_models(manifest, paths, include_disabled)
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # if user added schema but did not rerun the model
-    schemas = get_model_schemas(list(ymls.values()), filenames)
-    meta_set = set(meta_keys)
-    seen = {}
-    missing = {}
+    # Convert meta_keys to a set for comparison
+    meta_keys_set = set(meta_keys)
 
-    # Check schemas before manifest (Models)
-    for schema in schemas:
-        missing_cols = []
-        model_name = schema.model_name
-        columns = schema.schema.get("columns", [])
-        missing_cols = [
-            column.get("name")
-            for column in columns
-            if not validate_meta_keys(
-                column.get("meta", {}).keys(),
-                meta_set,
-                allow_extra_keys,
-                model_name,
-                column.get("name"),
-            )
-        ]
-        missing[model_name] = missing_cols
-        seen[model_name] = [column.get("name") for column in columns]
+    results: Dict[str, List[Any]] = {"errors": []}
+    status_code = 1
 
-    # Model
+    # Iterate through all models
     for model in models:
-        model_name = model.filename
-        missing_cols = [
-            column_name
-            for column_name, column_config in model.node.get("columns", {}).items()
-            if (
-                not validate_meta_keys(
-                    column_config.get("meta", {}).keys(),
-                    meta_set,
-                    allow_extra_keys,
-                    model_name,
-                    column_name,
-                )
-                if column_name not in seen.get(model_name, [])
-                else False
-            )
-        ]
-        missing_cols += missing.get(model_name, [])
-        missing[model_name] = missing_cols
+        model_name = model.get("name")
+        columns = model.get("columns", [])
 
-    if any(columns for columns in iter(missing.values())):
-        status_code = 1
-    return status_code, missing
+        # Check each column for meta keys
+        for column in columns:
+            column_name = column.get("name")
+            column_meta = column.get("meta", {})
+            column_meta_keys = set(column_meta.keys())
+
+            # Validate meta keys for this column
+            result = validate_meta_keys(
+                meta=meta_keys,
+                meta_set=column_meta_keys,
+                allow_extra_keys=allow_extra_keys,
+                model_name=model_name,
+                column_name=column_name,
+            )
+
+            if result == 0:
+                status_code = 0
+
+    return status_code, results
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
