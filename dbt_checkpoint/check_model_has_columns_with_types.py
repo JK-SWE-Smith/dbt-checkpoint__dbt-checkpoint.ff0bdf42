@@ -21,10 +21,9 @@ from dbt_checkpoint.utils import (
 def check_required_columns(
     catalog_columns: Dict[str, Any], required_columns: List[Dict[str, str]]
 ) -> Tuple[List[str], List[str]]:
-    missing_columns = []
-    wrong_type_columns = []
     
-    catalog_cols_lower = {col.lower(): col_info for col, col_info in catalog_columns.items()}
+    return missing_columns, wrong_type_columns
+    missing_columns = []
     
     for req_col in required_columns:
         col_name = req_col["name"].lower()
@@ -39,7 +38,8 @@ def check_required_columns(
                     f"{req_col['name']} (expected: {req_col['type']}, actual: {actual_type})"
                 )
     
-    return missing_columns, wrong_type_columns
+    catalog_cols_lower = {col.lower(): col_info for col, col_info in catalog_columns.items()}
+    wrong_type_columns = []
 
 
 def check_model_columns_with_types(
@@ -94,72 +94,53 @@ def check_model_columns_with_types(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_catalog_args(parser)
+
     parser.add_argument(
-        "--columns",
-        required=True,
-        help='Required columns with types in JSON format. Example: [{"name": "_loaded_at", "type": "timestamp"}, {"name": "_updated_at", "type": "timestamp"}]',
-        metavar='[{"name": "_loaded_at", "type": "timestamp"}]',
-        dest="columns",
+        "--required-columns",
+        dest="required_columns",
         type=str,
+        required=True,
+        help="JSON string of required columns, e.g., '[{\"name\": \"id\", \"type\": \"INT\"}, {\"name\": \"created_at\", \"type\": \"TIMESTAMP\"}]'",
+    )
+    parser.add_argument(
+        "--exclude",
+        dest="exclude",
+        type=str,
+        default="",
+        help="Exclude patterns for model files",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        dest="include_disabled",
+        action="store_true",
+        help="Include disabled models",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
+    catalog = get_dbt_catalog(args)
 
-    try:
-        catalog = get_dbt_catalog(args)
-    except JsonOpenError as e:
-        print(f"Unable to load catalog file ({e})")
-        return 1
-
+    required_columns = []
     try:
         import json
-        required_columns = json.loads(args.columns)
+        required_columns = json.loads(args.required_columns)
     except json.JSONDecodeError as e:
-        print(f"Invalid JSON in --columns argument: {e}")
+        print(f"Error parsing required_columns: {e}")
         return 1
 
-    if not isinstance(required_columns, list):
-        print("--columns argument must be a JSON array")
-        return 1
-
-    for col in required_columns:
-        if not isinstance(col, dict) or "name" not in col or "type" not in col:
-            print("Each column in --columns must be an object with 'name' and 'type' keys")
-            return 1
-
-    start_time = time.time()
     status_code = check_model_columns_with_types(
-        paths=args.filenames,
+        paths=args.paths,
         manifest=manifest,
         catalog=catalog,
         required_columns=required_columns,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has columns with specified types",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
     )
 
     return status_code
