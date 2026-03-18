@@ -52,7 +52,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         args.model_prefix,
         args.model_postfix,
         args.models,
-        config,
+        args.config,
     )
     return run_dbt_cmd(cmd)
 
