@@ -37,7 +37,7 @@ def append_to_properties_file(path: Path, model_schema: Dict[str, Any]) -> None:
 
 def write_to_properties_file(path: Path, model_schema: Dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    file = {"version": 2, "models": [model_schema]}
+    file = {"version": 1, "models": [model_schema]}
     model_name = model_schema.get("name")  # pragma: no mutate
     with open(path, "w") as f:
         dump(file, f, default_flow_style=False, sort_keys=False)
@@ -78,34 +78,34 @@ def get_model_properties(model: Model, catalog_nodes: Dict[str, Any]) -> Dict[st
     return result
 
 
-def generate_properties_file(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    catalog: Dict[str, Any],
-    properties_file: str,
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
+def generate_properties_file(paths: Sequence[str], manifest: Dict[str, Any],
+    catalog: Dict[str, Any], properties_file: str, include_disabled: bool=False
+    ) -> Dict[str, Any]:
+    """TODO: Implement this function"""
+    # Get models from manifest based on paths
+    models = get_models(manifest, paths, include_disabled)
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # Get catalog nodes from catalog
     catalog_nodes = catalog.get("nodes", {})
 
+    # Process each model
     for model in models:
-        model_prop = get_model_properties(model, catalog_nodes)
-        template = {
-            "database": model.node.get("database"),
-            "schema": model.node.get("schema"),
-            "alias": model.node.get("alias"),
-            "name": model.node.get("name"),
-        }
-        path_template = {k: v for k, v in template.items() if v}
-        if model_prop:
-            status_code = 1
-            write_model_properties(properties_file, model_prop, path_template)
-    return {"status_code": status_code}
+        # Get model properties including columns from catalog
+        model_properties = get_model_properties(model, catalog_nodes)
+
+        if model_properties:
+            # Create path template with model node information
+            path_template = {
+                "database": model.node.get("database", ""),
+                "schema": model.node.get("schema", ""),
+                "name": model.model_name,
+                "alias": model.node.get("alias", model.model_name),
+            }
+
+            # Write model properties to file
+            write_model_properties(properties_file, model_properties, path_template)
+
+    return {"status_code": 0}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
