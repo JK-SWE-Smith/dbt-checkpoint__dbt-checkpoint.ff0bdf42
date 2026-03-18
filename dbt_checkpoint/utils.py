@@ -406,14 +406,25 @@ def obj_in_deps(obj: Any, dep_name: str) -> bool:
 
 
 def get_test(node_id: str, manifest: Dict[str, Any]) -> Test:
-    test_node = manifest.get("nodes", {}).get(node_id)
-    test_type = "data" if "data" in test_node.get("tags", []) else "schema"
-    test_name = test_node.get("test_metadata", {}).get("name") or "data"
+    """Get a test from the manifest by node_id."""
+    nodes = manifest.get("nodes", {})
+    node = nodes.get(node_id)
+    
+    if node is None:
+        raise ValueError(f"Test node '{node_id}' not found in manifest")
+    
+    # Get test_type from test_metadata or default to empty string
+    test_metadata = node.get("test_metadata", {})
+    test_type = test_metadata.get("key", "") if isinstance(test_metadata, dict) else ""
+    
+    # Get test_name from the node
+    test_name = node.get("name", "")
+    
     return Test(
         test_id=node_id,
         test_type=test_type,
         test_name=test_name,
-        node=test_node,
+        node=node
     )
 
 
