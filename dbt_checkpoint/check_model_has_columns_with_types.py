@@ -18,26 +18,22 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_required_columns(
-    catalog_columns: Dict[str, Any], required_columns: List[Dict[str, str]]
-) -> Tuple[List[str], List[str]]:
+def check_required_columns(catalog_columns: Dict[str, Any],
+    required_columns: List[Dict[str, str]]) -> Tuple[List[str], List[str]]:
+    """TODO: Implement this function"""
     missing_columns = []
     wrong_type_columns = []
     
-    catalog_cols_lower = {col.lower(): col_info for col, col_info in catalog_columns.items()}
-    
-    for req_col in required_columns:
-        col_name = req_col["name"].lower()
-        col_type = req_col["type"].upper()
+    for required_col in required_columns:
+        col_name = required_col.get("name")
+        expected_type = required_col.get("type")
         
-        if col_name not in catalog_cols_lower:
-            missing_columns.append(f"{req_col['name']} ({req_col['type']})")
+        if col_name not in catalog_columns:
+            missing_columns.append(col_name)
         else:
-            actual_type = catalog_cols_lower[col_name].get("type", "").upper()
-            if actual_type != col_type:
-                wrong_type_columns.append(
-                    f"{req_col['name']} (expected: {req_col['type']}, actual: {actual_type})"
-                )
+            actual_type = catalog_columns[col_name].get("type")
+            if actual_type != expected_type:
+                wrong_type_columns.append(col_name)
     
     return missing_columns, wrong_type_columns
 
@@ -65,6 +61,12 @@ def check_model_columns_with_types(
     for model in models:
         catalog_node = catalog_nodes.get(model.model_id, {})
         if catalog_node:
+            status_code = 1
+            print(
+                f"Unable to find model `{red(model.model_id)}` in catalog file. "
+                f"Make sure you run `dbt docs generate` before executing this hook."
+            )
+        else:
             missing_columns, wrong_type_columns = check_required_columns(
                 catalog_columns=catalog_node.get("columns", {}),
                 required_columns=required_columns,
@@ -85,12 +87,6 @@ def check_model_columns_with_types(
                     for col in wrong_type_columns:
                         print(f"    - {red(col)}")
                 print()
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
     return status_code
 
 
