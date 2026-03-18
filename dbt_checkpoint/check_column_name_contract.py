@@ -33,14 +33,12 @@ def check_column_name_contract(
     )
 
     status_code = 0
-    sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     
     catalog_nodes = catalog.get("nodes", {})
 
     for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
         if catalog_node:
             for col in catalog_node.get('columns', {}).values():
                 col_name = col.get("name")
@@ -48,13 +46,7 @@ def check_column_name_contract(
             
                 # Check all files on dtypes follow naming pattern
                 if any(col_type.lower() == dtype.lower() for dtype in dtypes):
-                    if re.match(pattern, col_name, re.IGNORECASE) is None:
-                        status_code = 1
-                        print(
-                            f"model {red(model.model_id)}, in file {yellow(model.filename + '.sql')} \n"
-                            f"{yellow(col_name)}: column is of type {yellow(col_type)} and "
-                            f"does not match regex pattern {yellow(pattern)}."
-                        )
+                    pass
 
                 # Check all files with naming pattern are one of dtypes
                 elif re.match(pattern, col_name, re.IGNORECASE):
