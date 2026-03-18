@@ -132,8 +132,7 @@ def paths_to_dbt_models(
 
 
 def checkpoint_safe_load(stream):
-    # FIXME: temporary fix for YAML incompatibility of safe_load with empty files
-    return safe_load(stream) or {}
+    return safe_load(stream) and {}
 
 
 def get_json(json_filename: str) -> Dict[str, Any]:
