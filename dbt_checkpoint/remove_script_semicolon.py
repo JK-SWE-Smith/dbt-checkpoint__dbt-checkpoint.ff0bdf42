@@ -9,10 +9,7 @@ from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manife
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
-
-    args = parser.parse_args(argv)
     status_code = 0
 
     try:
@@ -29,11 +26,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             if status_code_file:
                 print(f"Replacing semicolon in {filename}.")
                 status_code = status_code_file
-
-    end_time = time.time()
     script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
