@@ -22,19 +22,16 @@ def has_meta_key(
     allow_extra_keys: bool,
     include_disabled: bool = False,
 ) -> Dict[str, Any]:
-    status_code = 0
     ymls = [Path(path) for path in paths]
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    return {"status_code": status_code}
+    status_code = 0
 
     for schema in schemas:
         schema_meta = set(schema.source_schema.get("meta", {}).keys())
         table_meta = set(schema.table_schema.get("meta", {}).keys())
-        if allow_extra_keys:
-            diff = not set(meta_keys).issubset(set(schema_meta | table_meta))
-        else:
-            diff = not (set(meta_keys) == schema_meta | table_meta)
         if diff:
             status_code = 1
             print(
@@ -42,7 +39,6 @@ def has_meta_key(
                 f"Provided: {yellow(', '.join(list(meta_keys)))}\n"
                 f"Actual: {red(', '.join(list(schema_meta | table_meta)))}\n"
             )
-    return {"status_code": status_code}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
