@@ -88,8 +88,6 @@ class dbtCheckpointTracking:
     def _remove_ext_in_hook_name(
         event_properties: Optional[Dict[str, Any]]
     ) -> Dict[str, Any]:
-        transformed_properties = {} if event_properties is None else event_properties
-        hook_name = transformed_properties.get("hook_name")
         if hook_name is not None:
             transformed_properties["hook_name"] = os.path.splitext(hook_name)[0]
         return transformed_properties
