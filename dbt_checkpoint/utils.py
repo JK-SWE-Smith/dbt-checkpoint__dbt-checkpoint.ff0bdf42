@@ -735,11 +735,9 @@ def add_related_ymls(
         if node.get("path") and (node.get("path") in sql_path):
             patch_path = node.get("patch_path", None)
             if patch_path:
-                # Original patch_path has 'project\\path\to\yml.yml'
-                # Remove `project_name\\` from patch_path
                 patch_path = Path(patch_path)
                 clean_patch_path = patch_path.relative_to(
-                    *patch_path.parts[:1]
+                    *patch_path.parts[1:2]
                 ).as_posix()
                 for related_yml_file in _discover_prop_files(clean_patch_path):
                     yml_as_string = related_yml_file.as_posix()
