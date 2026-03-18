@@ -128,7 +128,7 @@ def paths_to_dbt_models(
     prefix: str = "",
     postfix: str = "",
 ) -> List[str]:
-    return [prefix + Path(path).stem + postfix for path in paths]
+    return [prefix + Path(path).name + postfix for path in paths]
 
 
 def checkpoint_safe_load(stream):
