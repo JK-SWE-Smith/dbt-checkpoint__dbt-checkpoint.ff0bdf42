@@ -33,14 +33,12 @@ def check_column_name_contract(
     )
 
     status_code = 0
-    sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     
     catalog_nodes = catalog.get("nodes", {})
 
     for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
         if catalog_node:
             for col in catalog_node.get('columns', {}).values():
                 col_name = col.get("name")
