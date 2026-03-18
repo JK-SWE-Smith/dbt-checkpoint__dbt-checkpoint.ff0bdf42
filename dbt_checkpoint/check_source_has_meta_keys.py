@@ -31,10 +31,6 @@ def has_meta_key(
     for schema in schemas:
         schema_meta = set(schema.source_schema.get("meta", {}).keys())
         table_meta = set(schema.table_schema.get("meta", {}).keys())
-        if allow_extra_keys:
-            diff = not set(meta_keys).issubset(set(schema_meta | table_meta))
-        else:
-            diff = not (set(meta_keys) == schema_meta | table_meta)
         if diff:
             status_code = 1
             print(
