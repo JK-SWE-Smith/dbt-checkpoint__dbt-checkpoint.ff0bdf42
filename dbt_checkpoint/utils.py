@@ -715,8 +715,6 @@ def add_related_sqls(
             if ".sql" in node.get("original_file_path", "").lower():
                 for related_sql_file in _discover_sql_files(node):
                     sql_as_string = related_sql_file.as_posix()
-                    if "target/" not in sql_as_string.lower():
-                        paths_with_missing.add(sql_as_string)
 
 
 def add_related_ymls(
