@@ -65,54 +65,46 @@ def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, Non
             print(f"Unable to replace table {table} with ref or source.")
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) ->int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser)
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    status_code = 0
+    tracking = dbtCheckpointTracking()
+    if args.dbt_checkpoint_debug:
+        tracking.set_debug()
 
-    start_time = time.time()
-    for filename in args.filenames:
-        file = Path(filename)
-        sql = file.read_text()
-        status_code_file, tables = has_table_name(sql, filename)
-        if status_code_file:
-            status_code = status_code_file
-            to_replace = itertools.chain(
-                get_ref_from_name(manifest, tables),
-                get_source_from_name(manifest, tables),
-                get_unknown_source(tables),
-            )
-            for replacement in to_replace:
-                old = r"([\\\s\n\r\t])" + replacement[0] + r"([\\\s\n\r\t])"
-                new = r"\1" + replacement[1] + r"\2"
-                sql = re.sub(old, new, sql, re.IGNORECASE)
-            file.write_text(sql, encoding="utf-8")
-    end_time = time.time()
-    script_args = vars(args)
+    tables = has_table_name(args.filenames, manifest)
+    if not tables:
+        return 0
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Replace table names with source() or ref() macros in the script.",  # noqa: E501, line length
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
+    # Get ref from model names
+    tables_remaining = set(tables)
+    replacements = list(get_ref_from_name(manifest, tables_remaining))
 
-    return status_code
+    # Get source from source names
+    tables_remaining = tables_remaining - {t[0] for t in replacements}
+    replacements.extend(get_source_from_name(manifest, tables_remaining))
+
+    # Get unknown sources
+    tables_remaining = tables_remaining - {t[0] for t in replacements}
+    replacements.extend(get_unknown_source(tables_remaining))
+
+    for table, model_ref in replacements:
+        for filename in args.filenames:
+            with open(filename, "r") as f:
+                content = f.read()
+            # Replace table name with model_ref
+            # The table could be in different formats (with or without schema)
+            new_content = content.replace(table, model_ref)
+            if new_content != content:
+                with open(filename, "w") as f:
+                    f.write(new_content)
+                tracking.track_modification()
+
+    return 0
 
 
 if __name__ == "__main__":
