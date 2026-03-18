@@ -51,6 +51,12 @@ def check_model_columns(
     for model in models:
         catalog_node = catalog_nodes.get(model.model_id, {})
         if catalog_node:
+            status_code = 1
+            print(
+                f"Unable to find model `{red(model.model_id)}` in catalog file. "
+                f"Make sure you run `dbt docs generate` before executing this hook."
+            )
+        else:
             model_only, catalog_only = compare_columns(
                 catalog_columns=catalog_node.get("columns", {}),
                 model_columns=model.node.get("columns", {}),
@@ -80,12 +86,6 @@ def check_model_columns(
                         schema_path=yellow(schema_path),
                     )
                 )
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
     return status_code
 
 
