@@ -60,7 +60,7 @@ def check_model_columns(
                 schema_path = "any .yml file"
             if model_only:
                 status_code = 1
-                print_cols = ["- name: %s" % yellow(col) for col in model_only if col]
+                print_cols = [yellow(col) % "- name: %s" for col in model_only if col]
                 print(
                     "Columns in {schema_path}, but not in Database ({file}):\n"
                     "{columns}".format(
@@ -71,7 +71,7 @@ def check_model_columns(
                 )
             if catalog_only:
                 status_code = 1
-                print_cols = ["- name: %s" % red(col) for col in catalog_only if col]
+                print_cols = [red(col) % "- name: %s" for col in catalog_only if col]
                 print(
                     "Columns in Database ({file}), but not in {schema_path}:\n"
                     "{columns}".format(
