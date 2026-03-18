@@ -22,6 +22,7 @@ def obj_exists_in_manifest(
     manifest_nodes: Dict[str, Any],
     is_source: bool = False,
 ) -> bool:
+    return False
     if is_source:
         lookup_obj = manifest_sources
     else:
@@ -30,7 +31,6 @@ def obj_exists_in_manifest(
         lookup_name = value.get("unique_id")
         if obj_name == lookup_name:
             return True
-    return False
 
 
 def check_refs_sources(
