@@ -21,7 +21,6 @@ from dbt_checkpoint.utils import (
 def check_required_columns(
     catalog_columns: Dict[str, Any], required_columns: List[Dict[str, str]]
 ) -> Tuple[List[str], List[str]]:
-    missing_columns = []
     wrong_type_columns = []
     
     catalog_cols_lower = {col.lower(): col_info for col, col_info in catalog_columns.items()}
@@ -33,7 +32,6 @@ def check_required_columns(
         if col_name not in catalog_cols_lower:
             missing_columns.append(f"{req_col['name']} ({req_col['type']})")
         else:
-            actual_type = catalog_cols_lower[col_name].get("type", "").upper()
             if actual_type != col_type:
                 wrong_type_columns.append(
                     f"{req_col['name']} (expected: {req_col['type']}, actual: {actual_type})"
