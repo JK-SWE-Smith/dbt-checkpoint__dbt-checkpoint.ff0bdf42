@@ -17,41 +17,62 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    required_tests: Dict[str, int],
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        childs = get_parent_childs(
-            manifest=manifest,
-            obj=schema,
-            manifest_node="child_map",
-            node_types=["test"],
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{schema.source_name}.{schema.table_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    required_tests: Dict[str, int], include_disabled: bool=False) -> Dict[
+    str, Any]:
+    """Check that sources have a number of tests by test name."""
+    # Get parent-child relationships for the given paths
+    parent_childs = get_parent_childs(paths, manifest)
+    
+    # Get source schemas from manifest
+    sources = get_source_schemas(manifest)
+    
+    all_checks = []
+    for parent, children in parent_childs.items():
+        for child in children:
+            # Only process source nodes
+            if child.get("resource_type") != "source":
+                continue
+            
+            # Get source and table names
+            source_name = child.get("source_name")
+            table_name = child.get("name")
+            
+            # Get tests for this source table
+            test_list = []
+            if source_name in sources and table_name in sources[source_name]:
+                source_data = sources[source_name][table_name]
+                test_list = source_data.get("tests", [])
+            
+            # Filter out disabled tests if needed
+            if not include_disabled:
+                test_list = [t for t in test_list if not t.get("disabled", False)]
+            
+            # Check each required test count
+            for test_name, required_count in required_tests.items():
+                # Count tests with this name
+                actual_count = sum(1 for t in test_list if t.get("name") == test_name)
+                
+                all_checks.append(
+                    {
+                        "source_name": source_name,
+                        "table_name": table_name,
+                        "test_name": test_name,
+                        "required_count": required_count,
+                        "actual_count": actual_count,
+                    }
                 )
-    return {"status_code": status_code}
+    
+    # Determine if all checks passed
+    failed_checks = [
+        check
+        for check in all_checks
+        if check["actual_count"] < check["required_count"]
+    ]
+    
+    status_code = 0 if not failed_checks else 1
+    
+    return {"status_code": status_code, "all_checks": all_checks, "failed_checks": failed_checks}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
