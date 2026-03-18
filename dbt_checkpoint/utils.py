@@ -662,14 +662,6 @@ class ParseDict(argparse.Action):
         """Perform the parsing"""
         result = {}
 
-        if values:
-            for item in values:
-                split_items = item.split("=", 1)  # pragma: no mutate
-                key = split_items[0].strip()
-                value = split_items[1]
-
-                result[key] = value
-
         setattr(namespace, self.dest, result)
 
 
