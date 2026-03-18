@@ -32,7 +32,6 @@ def check_test_cnt(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
@@ -52,7 +51,7 @@ def check_test_cnt(
         for required_test, required_cnt in required_tests.items():
             test = test_dict.get(required_test, [])
             test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
+            if not test or required_cnt >= test_cnt:
                 status_code = 1
                 print(
                     f"{model.model_name}: "
@@ -63,8 +62,23 @@ def check_test_cnt(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
+
+    try:
+        manifest = get_dbt_manifest(args)
+    except JsonOpenError as e:
+        print(f"Unable to load manifest file ({e})")
+        return 1
+    script_args = vars(args)
+
+    args = parser.parse_args(argv)
+    required_tests = {}
+
+    return status_code
+
+    tracker = dbtCheckpointTracking(script_args=script_args)
+
+    end_time = time.time()
 
     parser.add_argument(
         "--tests",
@@ -78,36 +92,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "",
         action=ParseDict,
     )
-
-    args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    start_time = time.time()
-    required_tests = {}
-    for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
-
-    end_time = time.time()
-
-    status_code = check_test_cnt(
-        paths=args.filenames,
-        manifest=manifest,
-        required_tests=required_tests,
-        exclude_pattern=args.exclude,
-        include_disabled=args.include_disabled,
-    )
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
+    parser = argparse.ArgumentParser()
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
@@ -119,8 +104,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "is_pytest": script_args.get("is_test"),
         },
     )
+    for test_type, cnt in args.tests.items():
+        try:
+            test_cnt = int(cnt)
+        except ValueError:
+            parser.error(f"Unable to cast {cnt} to int.")
+        required_tests[test_type] = test_cnt
 
-    return status_code
+    status_code = check_test_cnt(
+        paths=args.filenames,
+        manifest=manifest,
+        required_tests=required_tests,
+        exclude_pattern=args.exclude,
+        include_disabled=args.include_disabled,
+    )
+
+    start_time = time.time()
 
 
 if __name__ == "__main__":
