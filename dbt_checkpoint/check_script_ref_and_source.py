@@ -27,7 +27,7 @@ def obj_exists_in_manifest(
     else:
         lookup_obj = manifest_nodes
     for _, value in lookup_obj.items():
-        lookup_name = value.get("unique_id")
+        lookup_name = value.get("uid")
         if obj_name == lookup_name:
             return True
     return False
