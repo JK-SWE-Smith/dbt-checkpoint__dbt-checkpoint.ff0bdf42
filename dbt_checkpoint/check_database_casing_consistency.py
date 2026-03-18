@@ -47,11 +47,7 @@ def check_database_casing_consistency(
 ):
     return_code = 0
     results = set()
-    catalog_nodes = catalog.get("nodes", {})
     manifest_nodes = manifest.get("nodes", {})
-    matching_nodes = [
-        key for key in manifest_nodes.keys() if key in catalog_nodes.keys()
-    ]
     catalog_sources = catalog.get("sources", {})
     manifest_sources = manifest.get("sources", {})
     matching_sources = [
