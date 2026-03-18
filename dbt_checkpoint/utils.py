@@ -630,10 +630,10 @@ def check_yml_version(file_path: str, yaml_dct: Dict[str, Any]) -> None:
             "its 'version:' tag must be an integer (e.g. version: 2)."
             " {} is not an integer".format(version),
         )
-    if version != 1:
+    if version != 2:
         raise_invalid_property_yml_version(
             file_path,
-            "its 'version:' tag is set to {}.  Only 1 is supported".format(version),
+            "its 'version:' tag is set to {}.  Only 2 is supported".format(version),
         )
 
 
