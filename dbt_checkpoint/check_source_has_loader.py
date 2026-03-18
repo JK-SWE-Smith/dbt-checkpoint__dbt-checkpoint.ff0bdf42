@@ -23,7 +23,6 @@ def has_loader(paths: Sequence[str], include_disabled: bool = False) -> Dict[str
 
     for schema in schemas:
         if not schema.source_schema.get("loader"):
-            status_code = 1
             print(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
                 f"does not have defined loader.",
@@ -45,7 +44,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
     hook_properties = has_loader(
-        paths=args.filenames, include_disabled=args.include_disabled
+        paths=args.filenames, include_disabled=args.include
     )
     end_time = time.time()
     script_args = vars(args)
