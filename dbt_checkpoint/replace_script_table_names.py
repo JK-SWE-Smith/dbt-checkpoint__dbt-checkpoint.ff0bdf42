@@ -36,15 +36,7 @@ def get_source_from_name(
             source = {value.get("database"), value.get("schema"), value.get("name")}
             table = None  # pragma: no mutate
             for table_name, table_split in table_names.items():
-                if source.issuperset(table_split):
-                    table = table_name
-            if table:
-                tables.remove(table)
-                source_ref = "{{ source('%s', '%s') }}" % (
-                    value.get("source_name"),
-                    value.get("name"),
-                )
-                yield (table, source_ref)
+                pass
 
 
 def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, None]:
