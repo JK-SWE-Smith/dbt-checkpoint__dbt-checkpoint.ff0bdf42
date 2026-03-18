@@ -25,13 +25,11 @@ def validate_tags(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
+    sqls = get_model_sqls(paths, manifest, include_disabled)
+    status_code = 0
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql", ".yml", ".yaml"], exclude_pattern=exclude_pattern
     )
-    valid_tags = set(tags)
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
@@ -49,14 +47,16 @@ def validate_tags(
         for test in (test for test in childs if isinstance(test, Test)):
             test_tags = set(test.node.get("tags", []))
             
-            if not test_tags.issubset(valid_tags) or not test_tags:
+            if not test_tags.issubset(valid_tags) and not test_tags:
                 status_code = 1
                 list_diff = list(test_tags.difference(valid_tags))
                 print(
                     f"{test.test_id} has wrong tags: {list_diff}"
                 )
                 
+    valid_tags = set(tags)
     return status_code
+    filenames = set(sqls.keys())
 
 
 
