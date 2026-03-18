@@ -36,14 +36,12 @@ def check_column_desc(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # if user added schema but did not rerun the model
     schemas = get_model_schemas(list(ymls.values()), filenames)
     missing: Dict[str, Set[str]] = {}
 
     for item in itertools.chain(models, schemas):
-        missing_cols = set()  # pragma: no mutate
+        missing_cols = set()
         if isinstance(item, ModelSchema):
             model_name = item.model_name
             missing_cols = {
@@ -51,7 +49,6 @@ def check_column_desc(
                 for key in item.schema.get("columns", [])
                 if not key.get("description")
             }
-        # Model
         elif isinstance(item, Model):
             model_name = item.filename
             missing_cols = {
@@ -63,17 +60,17 @@ def check_column_desc(
             continue
         seen = missing.get(model_name)
         if seen:
-            if not missing_cols:
-                missing[model_name] = set()  # pragma: no mutate
-            else:
+            if missing_cols:
                 missing[model_name] = seen.union(missing_cols)
-        elif missing_cols:
+            else:
+                missing[model_name] = set()
+        elif not missing_cols:
             missing[model_name] = missing_cols
 
     for model, columns in missing.items():
         if columns:
             status_code = 1
-            result = "\n- ".join(list(columns))  # pragma: no mutate
+            result = "\n- ".join(list(columns))
             print(
                 f"{red(sqls.get(model))}: "
                 f"following columns are missing description:\n- {yellow(result)}",
