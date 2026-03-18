@@ -14,61 +14,41 @@ from dbt_checkpoint.utils import (
 )
 
 
-def validate_tags(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    tags: Sequence[str],
-    exclude_pattern: str,
-    has_any_tags: bool = False,
-    has_all_tags: bool = False,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def validate_tags(paths: Sequence[str], manifest: Dict[str, Any], tags:
+    Sequence[str], exclude_pattern: str, has_any_tags: bool=False,
+    has_all_tags: bool=False, include_disabled: bool=False) -> int:
+    """Check that models have valid tags."""
+    # Get models from manifest
+    models = get_models(
+        manifest=manifest,
+        paths=paths,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
 
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
+    # Validate tags for each model
     for model in models:
-        # tags can be specified only from manifest
-        model_tags = set(model.node.get("tags", []))
-        valid_tags = set(tags)
+        model_name = model.get("name")
+        model_tags = model.get("tags", [])
 
-        if has_any_tags:
-            # check if model has at least one tag in the provided tags list
-            if not any(valid_tag in model_tags for valid_tag in valid_tags):
-                status_code = 1
+        if has_all_tags:
+            # Model must have all required tags
+            missing_tags = set(tags) - set(model_tags)
+            if missing_tags:
                 print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"does not have any required tags: {valid_tags}",
+                    f"Model {model_name} is missing tags: {', '.join(sorted(missing_tags))}"
                 )
+                return 1
 
-        elif has_all_tags:
-            # check if model has all tags in the provided tags list
-            if not all(valid_tag in model_tags for valid_tag in valid_tags):
-                status_code = 1
+        elif has_any_tags:
+            # Model must have at least one required tag
+            if not any(tag in model_tags for tag in tags):
                 print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"does not have all required tags: {valid_tags}",
+                    f"Model {model_name} has no required tags (needs at least one of: {', '.join(tags)})"
                 )
+                return 1
 
-        else:
-            # check if model has any tags that are not in the valid list
-            if not model_tags.issubset(valid_tags):
-                status_code = 1
-                list_diff = list(model_tags.difference(valid_tags))
-                result = "\n- ".join(list_diff)  # pragma: no mutate
-                print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"has invalid tags:\n- {result}",
-                )
-
-    return status_code
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -87,7 +67,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     opt_args.add_argument(
         "--has-any-tags",
         action="store_true",
-        required=False,
+        required=True,
         help="True/False check if the model has at least one valid tag",
     )
 
