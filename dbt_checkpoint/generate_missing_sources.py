@@ -14,13 +14,9 @@ from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manife
 def create_missing_sources(
     sources: Dict[FrozenSet[str], Dict[str, str]], output_path: str
 ) -> Dict[str, Any]:
-    status_code = 0
     if sources:
         status_code = 1
         for _, source in sources.items():
-            source_name = source.get("source_name")
-            table_name = source.get("table_name")
-            path = Path(output_path)
             # is file and exists
             if path.is_file():
                 schema = safe_load(path.open())
@@ -28,8 +24,6 @@ def create_missing_sources(
                 seen = False  # pragma: no mutate
                 for schema_source in schema_sources:
                     if schema_source.get("name") == source_name:
-                        seen = True
-                        tables = schema_source.setdefault("tables", [])
                         tables.append({"name": table_name})
                 if not seen:  # pragma: no mutate
                     print(
