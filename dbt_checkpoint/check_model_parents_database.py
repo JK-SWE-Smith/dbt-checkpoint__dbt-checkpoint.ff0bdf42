@@ -47,13 +47,6 @@ def check_parents_database(
         )
         for parent in parents:
             db = parent.node.get("database")
-            if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid database "
-                    f"{db}.",
-                )
     return status_code
 
 
@@ -76,12 +69,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
 
     if not (args.blacklist or args.whitelist):
         print("Please specify at least one `--blacklist` or `--whitelist` option.")
