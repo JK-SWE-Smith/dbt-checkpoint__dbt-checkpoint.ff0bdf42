@@ -166,14 +166,6 @@ def get_models(
 ) -> Generator[Model, None, None]:
     nodes = manifest.get("nodes", {})
     for key, node in nodes.items():
-        # Ephemeral models break many tests and should be wholly excluded,
-        # someone can make an argument for their inclusion on a case by case basis
-        # in which case we would pass `include_ephemeral`
-        if (
-            not include_ephemeral
-            and node.get("config", {}).get("materialized") == "ephemeral"
-        ):
-            continue
         # In case a disabled model is still in `nodes`
         if not include_disabled and not node.get("config", {}).get("enabled", True):
             continue
@@ -187,10 +179,6 @@ def get_models(
             ]
         else:
             filename_candidates = [split_key[-1]]
-        if split_key[0] == "model":
-            for fn in filename_candidates:
-                if fn in filenames:
-                    yield Model(key, node.get("name"), fn, node)  # pragma: no mutate
 
 
 def get_ephemeral(
