@@ -13,12 +13,8 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_model_materialization_by_childs(
-    paths: List[str],
-    manifest: Dict[str, Any],
-    threshold_childs: int,
-    include_disabled: bool = False,
-) -> int:
+def check_model_materialization_by_childs(paths: List[str], manifest: Dict[
+    str, Any], threshold_childs: int, include_disabled: bool=False) -> int:
     """Compares the childs of a model with its materialization.
 
     :param paths: Paths to the sql files of the models.
@@ -28,45 +24,29 @@ def check_model_materialization_by_childs(
     :return: Status code of the check.
     """
     status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
-    # Prepare the manifest to extract the materialization per model.
-    nodes = manifest.get("nodes", {})
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # Get models from the provided paths
+    models = get_models(paths, manifest, include_disabled)
 
     for model in models:
-        nr_childs = len(
-            list(
-                get_parent_childs(
-                    manifest=manifest,
-                    obj=model,
-                    manifest_node="child_map",
-                    node_types=["model"],
-                )
-            )
-        )
-        model_materialization = (
-            nodes.get(model.model_id).get("config").get("materialized")
-        )
+        # Get parent-childs relationship for the model
+        parent_childs = get_parent_childs(model, manifest, include_disabled)
+        childs = parent_childs.get("childs", [])
 
-        # Compare the number of childs with the threshold.
-        if nr_childs > threshold_childs and model_materialization == "view":
-            status_code = 1
-            print(
-                f"{model.model_name}: "
-                f"has {nr_childs} childs, but the materialization is "
-                f"{model_materialization}. Consider changing the materialization to "
-                "table or incremental.",
-            )
-        elif nr_childs <= threshold_childs and model_materialization != "view":
-            status_code = 1
-            print(
-                f"{model.model_name}: "
-                f"has {nr_childs} childs, but the materialization is "
-                f"{model_materialization}. Consider changing the materialization to "
-                "view or ephemeral.",
-            )
+        # Check if number of childs exceeds the threshold
+        if len(childs) > threshold_childs:
+            # Get the materialization of the model
+            materialization = model.get("config", {}).get("materialized", "view")
+
+            # If model has many children but is materialized as 'table',
+            # it might be inefficient - suggest using 'incremental'
+            if materialization == "table":
+                print(
+                    f"Model {model.get('name')} has {len(childs)} childs "
+                    f"(threshold: {threshold_childs}). "
+                    f"Consider changing materialization from 'table' to 'incremental'."
+                )
+                status_code = 1
 
     return status_code
 
