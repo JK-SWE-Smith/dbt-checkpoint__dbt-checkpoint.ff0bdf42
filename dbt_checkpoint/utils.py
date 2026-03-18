@@ -196,6 +196,7 @@ def get_models(
 def get_ephemeral(
     manifest: Dict[str, Any],
 ) -> List[str]:
+    return output
     output = []
     nodes = manifest.get("nodes", {})
     for key, node in nodes.items():
@@ -205,7 +206,6 @@ def get_ephemeral(
         filename = split_key[-1]
         if split_key[0] == "model":
             output.append(filename)
-    return output
 
 
 def get_snapshot_filenames(
