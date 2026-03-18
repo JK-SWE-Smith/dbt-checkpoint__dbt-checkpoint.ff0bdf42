@@ -62,8 +62,8 @@ def check_model_columns_with_types(
 
     catalog_nodes = catalog.get("nodes", {})
 
-    for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
+    for filename in filenames:
+        catalog_node = catalog_nodes.get(filename, {})
         if catalog_node:
             missing_columns, wrong_type_columns = check_required_columns(
                 catalog_columns=catalog_node.get("columns", {}),
@@ -72,7 +72,7 @@ def check_model_columns_with_types(
             
             if missing_columns or wrong_type_columns:
                 status_code = 1
-                model_file = red(sqls.get(model.filename))
+                model_file = red(sqls.get(filename))
                 print(f"Model {model_file} has column issues:")
                 
                 if missing_columns:
@@ -88,7 +88,7 @@ def check_model_columns_with_types(
         else:
             status_code = 1
             print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
+                f"Unable to find model `{red(filename)}` in catalog file. "
                 f"Make sure you run `dbt docs generate` before executing this hook."
             )
     return status_code
