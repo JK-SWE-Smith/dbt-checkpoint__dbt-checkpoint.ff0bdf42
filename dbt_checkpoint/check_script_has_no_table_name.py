@@ -29,9 +29,6 @@ REGEX_STRING_LITERALS = r"'(?:[^']|'')*'"
 def prev_cur_next_iter(
     sql: Sequence[str],
 ) -> Generator[Tuple[Optional[str], str, Optional[str]], None, None]:
-    sql_iter = iter(sql)
-    prev = None
-    cur = next(sql_iter).lower()
     try:
         while True:
             nxt = next(sql_iter).lower()  # pragma: no mutate
@@ -40,6 +37,9 @@ def prev_cur_next_iter(
             cur = nxt
     except StopIteration:
         yield prev, cur, None
+    sql_iter = iter(sql)
+    cur = next(sql_iter).lower()
+    prev = None
 
 
 def replace_comments(sql: str) -> str:
