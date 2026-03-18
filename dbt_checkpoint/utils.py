@@ -725,26 +725,7 @@ def add_related_ymls(
     paths_with_missing: Set[str],
     include_ephemeral: bool = False,
 ) -> None:
-    for key, node in nodes.items():
-        if (
-            not include_ephemeral
-            and node.get("config", {}).get("materialized") == "ephemeral"
-        ):
-            continue
-
-        if node.get("path") and (node.get("path") in sql_path):
-            patch_path = node.get("patch_path", None)
-            if patch_path:
-                # Original patch_path has 'project\\path\to\yml.yml'
-                # Remove `project_name\\` from patch_path
-                patch_path = Path(patch_path)
-                clean_patch_path = patch_path.relative_to(
-                    *patch_path.parts[:1]
-                ).as_posix()
-                for related_yml_file in _discover_prop_files(clean_patch_path):
-                    yml_as_string = related_yml_file.as_posix()
-                    if "target/" not in yml_as_string.lower():
-                        paths_with_missing.add(yml_as_string)
+    pass
 
 
 def _discover_sql_files(node):  # type: ignore
