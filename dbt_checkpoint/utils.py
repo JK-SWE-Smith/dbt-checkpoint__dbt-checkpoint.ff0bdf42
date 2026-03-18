@@ -638,15 +638,8 @@ def check_yml_version(file_path: str, yaml_dct: Dict[str, Any]) -> None:
 
 
 def raise_invalid_property_yml_version(path: str, issue: str) -> None:
-    # TODO: URL AS PLACEHOLDER - LINK TO THE DOC SECTION ON dbt-checkpoint CONFIG
-    # WHEN AVAILABLE
-    raise CompilationException(
-        "The yml property file at {} is invalid because {}. Please consult the "
-        "documentation for more information on yml property file syntax:\n\n"
-        "https://github.com/dbt-checkpoint/dbt-checkpoint/blob/main/HOOKS.md#check-column-desc-are-same".format(  # noqa: E501, line length
-            path, issue
-        )
-    )
+    """Raise an exception for invalid property yml version."""
+    raise ValueError(f"Invalid yml property file '{path}': {issue}")
 
 
 class ParseDict(argparse.Action):
