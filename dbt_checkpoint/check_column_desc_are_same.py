@@ -28,15 +28,17 @@ class ColumnDescription:
     new_description: Optional[str] = None  # pragma: no mutate
 
 
-def get_all_columns(
-    schemas: Generator[ModelSchema, None, None], ignore_list: Sequence[str]
-) -> Generator[ColumnDescription, None, None]:
-    for item in schemas:
-        for column in item.schema.get("columns", {}):
-            desc = column.get("description")
-            column_name = column.get("name")
-            if column_name not in ignore_list:
-                yield ColumnDescription(column_name, desc, item.file)
+def get_all_columns(schemas: Generator[ModelSchema, None, None],
+    ignore_list: Sequence[str]) -> Generator[ColumnDescription, None, None]:
+    """TODO: Implement this function"""
+    for schema in schemas:
+        for column in schema.columns:
+            if column.name not in ignore_list:
+                yield ColumnDescription(
+                    column_name=column.name,
+                    description=column.description,
+                    file=schema.file,
+                )
 
 
 def get_grouped(
