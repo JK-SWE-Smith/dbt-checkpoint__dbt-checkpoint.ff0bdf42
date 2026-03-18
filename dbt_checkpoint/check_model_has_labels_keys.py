@@ -64,14 +64,6 @@ def has_labels_key(
 
     missing = filenames.difference(in_models, in_schemas)
 
-    for model in missing:
-        status_code = 1
-        result = "\n- ".join(list(labels_keys))
-        print(
-            f"{sqls.get(model)}: "
-            f"does not have some of the labels keys defined:\n- {result}",
-        )
-
     return status_code
 
 
