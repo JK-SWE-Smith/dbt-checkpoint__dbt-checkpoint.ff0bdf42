@@ -39,16 +39,6 @@ class dbtCheckpointTracking:
             event_properties = self._property_transformations(
                 dbt_metadata, event_properties
             )
-            try:
-                mixpanel = Mixpanel(token=self.token)
-                mixpanel.track(
-                    distinct_id=distinct_id,
-                    event_name=event_name,
-                    properties=event_properties,
-                )
-            except Exception as e:
-                print(f"Mixpanel Error: {e}")
-                raise
 
     def _property_transformations(
         self,
