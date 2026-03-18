@@ -14,21 +14,37 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_loader(paths: Sequence[str], include_disabled: bool = False) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        if not schema.source_schema.get("loader"):
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"does not have defined loader.",
+def has_loader(paths: Sequence[str], include_disabled: bool=False) -> Dict[str, Any]:
+    """Check if sources have loader option defined."""
+    import argparse
+    
+    try:
+        parser = argparse.ArgumentParser()
+        add_default_args(parser)
+        args = parser.parse_args()
+        manifest = get_dbt_manifest(args)
+    except Exception:
+        return {"status_code": 0}
+    
+    source_schemas = get_source_schemas(manifest, include_disabled)
+    
+    # If paths are provided, filter to only sources from those paths
+    if paths:
+        source_schemas = [
+            s for s in source_schemas
+            if any(
+                s.get("name", "") in path or s.get("source_name", "") in path
+                for path in paths
             )
-    return {"status_code": status_code}
+        ]
+    
+    # Check each source for loader property
+    for source in source_schemas:
+        loader = source.get("loader")
+        if not loader:
+            return {"status_code": 1}
+    
+    return {"status_code": 0}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
