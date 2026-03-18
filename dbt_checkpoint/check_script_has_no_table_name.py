@@ -63,92 +63,63 @@ def replace_string_literals(sql: str) -> str:
     return re.sub(REGEX_STRING_LITERALS, "''", sql)
 
 
-def has_table_name(
-    sql: str,
-    filename: str,
-    dotless: Optional[bool] = False,
-) -> Tuple[int, Set[str]]:
-    status_code = 0
-    sql_clean = replace_comments(sql)
-    # Replace string literals with empty strings to avoid detecting 'foo from bar'
-    sql_clean = replace_string_literals(sql_clean)
-    sql_clean = add_space_to_parenthesis(sql_clean)
-    sql_clean = add_space_to_braces(sql_clean)
-    sql_clean = add_space_to_source_ref(sql_clean)
-    sql_split = re.split(REGEX_SPLIT, sql_clean)
+def has_table_name(sql: str, filename: str, dotless: Optional[bool] = False) -> Tuple[int, Set[str]]:
+    """Check if SQL uses source() or ref() macros for all tables."""
+    # Replace comments to avoid false positives
+    sql = replace_comments(sql)
+    # Replace string literals to avoid false positives
+    sql = replace_string_literals(sql)
+    # Add spaces to make tokenization easier
+    sql = add_space_to_parenthesis(sql)
+    sql = add_space_to_braces(sql)
+    sql = add_space_to_source_ref(sql)
+    
+    # Split into tokens
+    tokens = re.split(REGEX_SPLIT, sql)
+    tokens = [t for t in tokens if t]
+    
     tables = set()
-    cte = set()
-
-    # Keep track of function context
-    inside_function = False
-    is_distinct_context = False
-
-    for i, (prev, cur, nxt) in enumerate(prev_cur_next_iter(sql_split)):
-        # Track "IS DISTINCT FROM" expressions
-        if (
-            prev
-            and prev.lower() == "is"
-            and cur
-            and cur.lower() == "distinct"
-            and nxt
-            and nxt.lower() == "from"
-        ):
-            is_distinct_context = True
-        elif is_distinct_context and prev and prev.lower() == "from":
-            # We've processed the token after FROM in an IS DISTINCT FROM expression
-            is_distinct_context = False
-            continue
-
-        # Check if we're entering a function call
-        if cur and nxt and nxt == "(" and cur.lower() in COMMON_SQL_FUNCTIONS:
-            inside_function = True
-
-        # Exit function context when we see the closing parenthesis
-        if cur == ")" and inside_function:
-            inside_function = False
-
-        # Handle table references, with additional context checks
-        if (
-            prev
-            and prev.lower() in ["from", "join"]
-            and cur
-            and cur.lower() not in IGNORE_WORDS
-        ):
-            # Skip if inside a function that commonly uses FROM
-            if inside_function:
+    # Keywords that indicate a table name follows
+    table_keywords = ["from", "join", "into", "update"]
+    
+    # Iterate through tokens to find table references
+    for prev, cur, nxt in prev_cur_next_iter(tokens):
+        if cur in table_keywords and nxt:
+            # Skip if next token is a subquery or special keyword
+            if nxt in IGNORE_WORDS or nxt == "(":
                 continue
-
-            # Skip if this matches common non-table FROM patterns
-            if cur.lower() in ALLOWED_FROM_CONTEXTS:
+            # Skip if using source() or ref() macros
+            if nxt in ["source", "ref"]:
                 continue
-
-            # Skip if in an "IS DISTINCT FROM" expression
-            if is_distinct_context:
+            # Skip if it's a join keyword
+            if nxt in ["cross", "inner", "left", "right", "outer", "full", "natural"]:
                 continue
-
-            # Look ahead to check for "DISTINCT FROM" pattern
-            if (
-                cur.lower() == "distinct"
-                and i + 1 < len(sql_split)
-                and sql_split[i + 1].lower() == "from"
-            ):
-                continue
-
-            table = cur.lower().strip().replace(",", "")
-            if dotless and "." not in table:
-                pass
+            
+            # Get the actual table name (handle aliases)
+            table_name = nxt
+            
+            # If dotless is False, check for schema qualification (must have a dot)
+            if not dotless:
+                # Check if table name contains a dot (schema.table)
+                if "." not in table_name:
+                    tables.add(table_name)
             else:
-                tables.add(table)
-
-        if (
-            cur.lower() == "as" and nxt and nxt[0] == "(" and prev not in IGNORE_WORDS
-        ):  # pragma: no mutate
-            cte.add(prev.lower() if prev else prev)
-
-    table_names = tables.difference(cte)
-    if table_names:
-        status_code = 1
-    return status_code, table_names
+                # When dotless is True, we only flag if not using source/ref
+                # But we already checked for source/ref above
+                # So add any table that's not using source/ref
+                tables.add(table_name)
+    
+    # Also check for tables in USING clause (for JOINs)
+    for prev, cur, nxt in prev_cur_next_iter(tokens):
+        if cur == "using" and nxt and nxt not in IGNORE_WORDS and nxt != "(":
+            if nxt not in ["source", "ref"]:
+                if not dotless or "." not in nxt:
+                    tables.add(nxt)
+    
+    # Determine status code
+    status_code = 1 if tables else 0
+    
+    return status_code, tables
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
