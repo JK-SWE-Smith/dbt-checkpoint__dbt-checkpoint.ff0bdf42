@@ -54,13 +54,6 @@ def check_argument_desc(
         else:
             continue
         seen = missing.get(macro_name)
-        if seen:
-            if not missing_args:
-                missing[macro_name] = set()  # pragma: no mutate
-            else:
-                missing[macro_name] = seen.union(missing_args)
-        elif missing_args:
-            missing[macro_name] = missing_args
 
     for macro, arguments in missing.items():
         if arguments:
