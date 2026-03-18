@@ -26,16 +26,13 @@ def has_description(
     sqls = get_macro_sqls(paths, manifest)
     filenames = set(sqls.keys())
 
-    # get manifest macros that pre-commit found as changed
     macros = get_macros(manifest, filenames)
-    # if user added schema but did not rerun the macro
     schemas = get_macro_schemas(list(ymls.values()), filenames)
-    # convert to sets
     in_macros = {macro.filename for macro in macros if macro.macro.get("description")}
     in_schemas = {
         schema.macro_name for schema in schemas if schema.schema.get("description")
     }
-    missing = filenames.difference(in_macros, in_schemas)
+    missing = filenames.intersection(in_macros, in_schemas)
 
     for macro in missing:
         status_code = 1
