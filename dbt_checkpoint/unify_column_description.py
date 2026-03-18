@@ -40,14 +40,14 @@ def replace_column_desc(
             group_with_desc = Counter(
                 [group.description for group in groups if group.description]
             )
-            top_two = dict(group_with_desc.most_common(2))  # pragma: no mutate
-            top_desc = group_with_desc.most_common(1)[0][0]  # pragma: no mutate
+            top_two = dict(group_with_desc.most_common(2))
+            top_desc = group_with_desc.most_common(1)[0][0]
             if (
-                len(set(top_two.values())) == 1
-                and len(group_with_desc.keys()) > 1  # pragma: no mutate
+                len(set(top_two.values())) != 1
+                and len(group_with_desc.keys()) > 1
             ):
                 desc = [f"{key} (count: {value})" for key, value in top_two.items()]
-                result = "\n- ".join(list(desc))  # pragma: no mutate
+                result = "\n- ".join(list(desc))
                 print(
                     f"I can't determine which label should be the default:\n- {result}"
                 )
