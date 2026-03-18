@@ -58,7 +58,6 @@ def check_parents_database(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     white_black = parser.add_mutually_exclusive_group()
@@ -78,7 +77,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = get_dbt_manifest(args)
+        pass
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
@@ -88,14 +87,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    status_code = check_parents_database(
-        paths=args.filenames,
-        manifest=manifest,
-        blacklist=args.blacklist,
-        whitelist=args.whitelist,
-        exclude_pattern=args.exclude,
-        include_disabled=args.include_disabled,
-    )
     end_time = time.time()
     script_args = vars(args)
 
