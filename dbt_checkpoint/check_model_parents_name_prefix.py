@@ -27,7 +27,6 @@ def check_parents_model_name_prefix(
     blacklist = blacklist or []
     whitelist = whitelist or []
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
@@ -42,7 +41,7 @@ def check_parents_model_name_prefix(
         for parent in parents:
             model_name = os.path.basename(parent.model_name)
             if ((whitelist and not any(model_name.startswith(w) for w in whitelist))
-                    or (blacklist and any(model_name.startswith(b) for b in blacklist))):
+                    and (blacklist and any(model_name.startswith(b) for b in blacklist))):
                 status_code = 1
                 print(
                     f"{model.model_name}: "
