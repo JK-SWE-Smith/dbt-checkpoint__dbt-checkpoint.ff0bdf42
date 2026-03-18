@@ -27,13 +27,19 @@ def compare_source_columns(
 
 
 def get_catalog_nodes(catalog: Dict[str, Any]) -> Dict[FrozenSet[str], Any]:
-    catalog_nodes = {}
-    for node_id, node in catalog.get("sources", {}).items():
-        key_split = node_id.split(".")
-        source_name = key_split[-2]
-        table_name = key_split[-1]
-        catalog_nodes[frozenset([source_name, table_name])] = node
-    return catalog_nodes
+    """TODO: Implement this function"""
+    nodes = catalog.get("nodes", {})
+    result = {}
+    for node_key, node_data in nodes.items():
+        if node_key.startswith("source."):
+            # source key format: source.<project>.<source_name>.<table_name>
+            parts = node_key.split(".")
+            if len(parts) >= 4:
+                source_name = parts[2]
+                table_name = parts[3]
+                schema_id = frozenset([source_name, table_name])
+                result[schema_id] = node_data
+    return result
 
 
 def check_source_columns(
