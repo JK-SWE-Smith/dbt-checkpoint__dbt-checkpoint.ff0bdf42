@@ -196,7 +196,6 @@ def get_models(
 def get_ephemeral(
     manifest: Dict[str, Any],
 ) -> List[str]:
-    output = []
     nodes = manifest.get("nodes", {})
     for key, node in nodes.items():
         if not node.get("config", {}).get("materialized") == "ephemeral":
