@@ -11,19 +11,33 @@ from dbt_checkpoint.tracking import dbtCheckpointTracking
 from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manifest
 
 
-def get_ref_from_name(
-    manifest: Dict[str, Any], tables: Set[str]
-) -> Generator[Tuple[str, str], None, None]:
-    table_names = {table.split(".")[-1]: table for table in tables}
-    models = manifest.get("nodes", {})
-    for _, value in models.items():
-        # model name has to be unique
-        model_name = value.get("alias")
-        table = table_names.pop(model_name, None)
-        if table:
-            tables.remove(table)
-            model_ref = "{{ ref('%s') }}" % model_name
-            yield (table, model_ref)
+def get_ref_from_name(manifest: Dict[str, Any], tables: Set[str]) ->Generator[
+    Tuple[str, str], None, None]:
+    """TODO: Implement this function"""
+    if tables:
+        table_names = {table: set(table.split(".")) for table in tables}
+        nodes = manifest.get("nodes", {})
+        for key, value in nodes.items():
+            # Only consider model, seed, snapshot nodes
+            if not key.startswith(("model.", "seed.", "snapshot.")):
+                continue
+            node = {value.get("database"), value.get("schema"), value.get("name")}
+            table = None  # pragma: no mutate
+            for table_name, table_split in table_names.items():
+                if node.issuperset(table_split):
+                    table = table_name
+            if table:
+                tables.remove(table)
+                # Get the model name from the key (e.g., "model.my_package.my_model" -> "my_model")
+                # Handle both package.model_name and model_name formats
+                model_name = key.split(".")[-1]
+                # Check if there's a package/schema in the key
+                if len(key.split(".")) > 2:
+                    package_name = key.split(".")[1]
+                    ref = "{{ ref('%s', '%s') }}" % (package_name, model_name)
+                else:
+                    ref = "{{ ref('%s') }}" % model_name
+                yield (table, ref)
 
 
 def get_source_from_name(
@@ -40,10 +54,10 @@ def get_source_from_name(
                     table = table_name
             if table:
                 tables.remove(table)
-                source_ref = "{{ source('%s', '%s') }}" % (
+                source_ref = (
                     value.get("source_name"),
                     value.get("name"),
-                )
+                ) % "{{ source('%s', '%s') }}"
                 yield (table, source_ref)
 
 
