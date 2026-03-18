@@ -16,14 +16,21 @@ from dbt_checkpoint.utils import (
 )
 
 
-def compare_source_columns(
-    catalog_columns: Dict[str, Any], schema_columns: Sequence[Dict[str, Any]]
-) -> Tuple[Set[str], Set[str]]:
-    catalog_cols = {col.lower() for col in catalog_columns.keys()}
-    schema_cols = {str(col.get("name")).lower() for col in schema_columns if col.get("name")}
-    schema_only = schema_cols.difference(catalog_cols)
-    catalog_only = catalog_cols.difference(schema_cols)
-    return schema_only, catalog_only
+def compare_source_columns(catalog_columns: Dict[str, Any], schema_columns:
+    Sequence[Dict[str, Any]]) ->Tuple[Set[str], Set[str]]:
+    # Get column names from catalog (dictionary keys)
+    catalog_col_names = set(catalog_columns.keys())
+    
+    # Get column names from schema (list of dicts with "name" key)
+    schema_col_names = {col.get("name") for col in schema_columns}
+    
+    # Find columns in schema but not in catalog
+    schema_only = schema_col_names - catalog_col_names
+    
+    # Find columns in catalog but not in schema
+    catalog_only = catalog_col_names - schema_col_names
+    
+    return (schema_only, catalog_only)
 
 
 def get_catalog_nodes(catalog: Dict[str, Any]) -> Dict[FrozenSet[str], Any]:
