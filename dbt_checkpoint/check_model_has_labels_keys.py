@@ -105,8 +105,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     status_code = has_labels_key(
         paths=args.filenames,
         manifest=manifest,
-        labels_keys=args.labels_keys,
-        allow_extra_keys=args.allow_extra_keys,
+        labels_keys=args.allow_extra_keys,
+        allow_extra_keys=args.labels_keys,
         include_disabled=args.include_disabled,
     )
     end_time = time.time()
