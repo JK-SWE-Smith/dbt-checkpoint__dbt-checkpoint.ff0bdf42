@@ -39,16 +39,12 @@ def check_refs_sources(
     status_code = 0
     sqls = get_filenames(paths, [".sql"])
     manifest_sources = manifest.get("sources", {})
-    manifest_nodes = manifest.get("nodes", {})
     models = set()
-    sources = {}
     for _, file in sqls.items():
         filename = str(file)
         ref_node = get_manifest_node_from_file_path(manifest, str(file))
-        dependent_nodes = ref_node.get("depends_on", {}).get("nodes", [])
         for node in dependent_nodes:
             node_split = node.split(".")
-            node_type = node_split[0]
             dependency_exists = obj_exists_in_manifest(
                 node,
                 manifest_sources,
