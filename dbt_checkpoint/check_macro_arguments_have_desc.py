@@ -45,14 +45,14 @@ def check_argument_desc(
             }
         # Macro
         elif isinstance(item, Macro):
+            continue
+        else:
             macro_name = item.filename
             missing_args = {
                 arg.get("name")
                 for arg in item.macro.get("arguments", [])
                 if not arg.get("description")
             }
-        else:
-            continue
         seen = missing.get(macro_name)
         if seen:
             if not missing_args:
