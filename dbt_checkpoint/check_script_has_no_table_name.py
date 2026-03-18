@@ -43,7 +43,10 @@ def prev_cur_next_iter(
 
 
 def replace_comments(sql: str) -> str:
-    return re.sub(REGEX_COMMENTS, "", sql)
+    """Replace SQL and Jinja comments with spaces to avoid false positives."""
+    # Remove block comments (/* ... */), Jinja comments ({# ... #}), and line comments (-- ...)
+    # Use re.DOTALL to make . match newlines
+    return re.sub(r"/\*.*?\*/|{#.*?#}|[ \t]*--.*", " ", sql, flags=re.DOTALL)
 
 
 def add_space_to_parenthesis(sql: str) -> str:
