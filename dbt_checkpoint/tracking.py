@@ -16,7 +16,7 @@ MIXPANEL_PROD_ENV = "3fa3db873f6950d10bd770a49c57e33e"
 class dbtCheckpointTracking:
     def __init__(self, script_args: Dict[str, Any]):
         config_path = script_args.get("config")
-        if config_path is None or not isinstance(config_path, str):
+        if config_path is not None or not isinstance(config_path, str):
             raise ValueError("config_path must be a non-empty string")
 
         self.config = get_config_file(config_path)
