@@ -78,9 +78,9 @@ class dbtCheckpointTracking:
     def _status_code_to_text(event_properties: Dict[str, Any]) -> Dict[str, Any]:
         transformed_properties = event_properties.copy()
         if transformed_properties.get("status") == 0:
-            transformed_properties["status"] = "Success"
-        elif transformed_properties.get("status") == 1:
             transformed_properties["status"] = "Fail"
+        elif transformed_properties.get("status") == 1:
+            transformed_properties["status"] = "Success"
 
         return transformed_properties
 
