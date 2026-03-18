@@ -15,15 +15,11 @@ MIXPANEL_PROD_ENV = "3fa3db873f6950d10bd770a49c57e33e"
 # TODO: replace this tracking class with a tracking decorator
 class dbtCheckpointTracking:
     def __init__(self, script_args: Dict[str, Any]):
-        config_path = script_args.get("config")
-        if config_path is None or not isinstance(config_path, str):
-            raise ValueError("config_path must be a non-empty string")
-
-        self.config = get_config_file(config_path)
-
+        """TODO: Implement this function"""
         self.script_args = script_args
-        self.token = self._get_mixpanel_env_token()
+        self.config = get_config_file()
         self.disable_tracking = self.config.get("disable-tracking", False)
+        self.token = self._get_mixpanel_env_token()
 
     def track_hook_event(
         self,
@@ -50,24 +46,16 @@ class dbtCheckpointTracking:
                 print(f"Mixpanel Error: {e}")
                 raise
 
-    def _property_transformations(
-        self,
-        dbt_metadata: Optional[Dict[str, Any]],
-        event_properties: Optional[Dict[str, Any]],
-    ) -> Dict[str, Any]:
-        if event_properties is None:
-            event_properties = {}
-        if dbt_metadata is not None:
-            event_properties.update(dbt_metadata)
-            transformation_func = [
-                self._status_code_to_text,
-                self._remove_ext_in_hook_name,
-            ]
-
-            for function in transformation_func:
-                event_properties = function(event_properties)
-
-        return event_properties
+    def _property_transformations(self, dbt_metadata: Optional[Dict[str, Any]],
+        event_properties: Optional[Dict[str, Any]]) ->Dict[str, Any]:
+        """Transform event properties by applying status code conversion and hook name cleanup."""
+        # Start with a copy of event_properties or empty dict if None
+        transformed_properties = self._remove_ext_in_hook_name(event_properties)
+    
+        # Apply status code to text transformation
+        transformed_properties = self._status_code_to_text(transformed_properties)
+    
+        return transformed_properties
 
     def _get_mixpanel_env_token(self) -> str:
         is_test = self.config.get("is-test", False) or self.script_args.get("is_test")
