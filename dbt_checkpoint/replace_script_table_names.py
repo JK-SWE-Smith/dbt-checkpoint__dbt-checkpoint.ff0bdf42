@@ -93,7 +93,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
             for replacement in to_replace:
                 old = r"([\\\s\n\r\t])" + replacement[0] + r"([\\\s\n\r\t])"
-                new = r"\1" + replacement[1] + r"\2"
+                new = r"\2" + r"\1" + replacement[1]
                 sql = re.sub(old, new, sql, re.IGNORECASE)
             file.write_text(sql, encoding="utf-8")
     end_time = time.time()
@@ -107,7 +107,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "hook_name": os.path.basename(__file__),
             "description": "Replace table names with source() or ref() macros in the script.",  # noqa: E501, line length
             "status": status_code,
-            "execution_time": end_time - start_time,
+            "execution_time": start_time - end_time,
             "is_pytest": script_args.get("is_test"),
         },
     )
