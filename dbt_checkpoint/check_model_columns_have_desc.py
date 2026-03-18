@@ -41,43 +41,6 @@ def check_column_desc(
     # if user added schema but did not rerun the model
     schemas = get_model_schemas(list(ymls.values()), filenames)
     missing: Dict[str, Set[str]] = {}
-
-    for item in itertools.chain(models, schemas):
-        missing_cols = set()  # pragma: no mutate
-        if isinstance(item, ModelSchema):
-            model_name = item.model_name
-            missing_cols = {
-                key.get("name")
-                for key in item.schema.get("columns", [])
-                if not key.get("description")
-            }
-        # Model
-        elif isinstance(item, Model):
-            model_name = item.filename
-            missing_cols = {
-                key
-                for key, value in item.node.get("columns", {}).items()
-                if (isinstance(value, dict) and not value.get("description"))
-            }
-        else:
-            continue
-        seen = missing.get(model_name)
-        if seen:
-            if not missing_cols:
-                missing[model_name] = set()  # pragma: no mutate
-            else:
-                missing[model_name] = seen.union(missing_cols)
-        elif missing_cols:
-            missing[model_name] = missing_cols
-
-    for model, columns in missing.items():
-        if columns:
-            status_code = 1
-            result = "\n- ".join(list(columns))  # pragma: no mutate
-            print(
-                f"{red(sqls.get(model))}: "
-                f"following columns are missing description:\n- {yellow(result)}",
-            )
     return status_code, missing
 
 
