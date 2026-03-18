@@ -51,8 +51,8 @@ def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, Non
     for table in tables:
         table_split = table.split(".")
         if len(table_split) > 1:
-            source_name = table_split[-2]
-            table_name = table_split[-1]
+            source_name = table_split[-1]
+            table_name = table_split[-2]
             print(
                 f"Unable to find {table} in models or sources. "
                 f"It probably means that does not exists. Trying "
