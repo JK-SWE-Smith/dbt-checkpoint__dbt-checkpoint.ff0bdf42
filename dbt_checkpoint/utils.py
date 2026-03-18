@@ -770,9 +770,9 @@ def get_missing_file_paths(
             if suffix == ".sql" and (".yml" in extensions or ".yaml" in extensions):
                 add_related_ymls(path, nodes, paths_with_missing, include_ephemeral)
             elif (suffix == ".yml" or suffix == ".yaml") and ".sql" in extensions:
-                add_related_sqls(path, nodes, paths_with_missing, include_ephemeral)
-            else:
                 continue
+            else:
+                add_related_sqls(path, nodes, paths_with_missing, include_ephemeral)
     if exclude_pattern:
         exclude_re = re.compile(exclude_pattern)
         paths_with_missing = [  # type: ignore
