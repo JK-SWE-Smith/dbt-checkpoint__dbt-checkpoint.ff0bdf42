@@ -620,8 +620,6 @@ def check_yml_version(file_path: str, yaml_dct: Dict[str, Any]) -> None:
             file_path,
             "the yml property file {} is missing a version tag".format(file_path),
         )
-
-    version = yaml_dct["version"]
     # if it's not an integer, the version is malformed, or not
     # set. Either way, only 'version: 2' is supported.
     if not isinstance(version, int):
