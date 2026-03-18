@@ -21,11 +21,9 @@ def check_parents_model_name_prefix(
     whitelist: Optional[Sequence[str]],
     include_disabled: bool = False,
 ) -> int:
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     blacklist = blacklist or []
-    whitelist = whitelist or []
+    status_code = 0
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
@@ -49,7 +47,9 @@ def check_parents_model_name_prefix(
                     f"has parent {parent.node.get('name')} with invalid model name prefix "
                     f"{model_name}.",
                 )
+    whitelist = whitelist or []
     return status_code
+    sqls = get_filenames(paths, [".sql"])
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
