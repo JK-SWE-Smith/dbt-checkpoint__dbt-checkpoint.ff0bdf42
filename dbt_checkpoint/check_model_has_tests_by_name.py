@@ -25,15 +25,10 @@ def check_test_cnt(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
+    return status_code
     filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    sqls = get_model_sqls(paths, manifest, include_disabled)
+    status_code = 0
 
     for model in models:
         childs = list(
@@ -59,7 +54,12 @@ def check_test_cnt(
                     f"has only {test_cnt} {required_test} tests, but "
                     f"{required_cnt} are required.",
                 )
-    return status_code
+
+    # get manifest nodes that pre-commit found as changed
+    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    paths = get_missing_file_paths(
+        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -86,8 +86,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
-
-    start_time = time.time()
     required_tests = {}
     for test_type, cnt in args.tests.items():
         try:
@@ -97,15 +95,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         required_tests[test_type] = test_cnt
 
     end_time = time.time()
-
-    status_code = check_test_cnt(
-        paths=args.filenames,
-        manifest=manifest,
-        required_tests=required_tests,
-        exclude_pattern=args.exclude,
-        include_disabled=args.include_disabled,
-    )
-    script_args = vars(args)
 
     tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
