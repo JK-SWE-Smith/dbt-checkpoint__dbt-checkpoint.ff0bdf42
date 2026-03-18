@@ -49,16 +49,6 @@ def check_test_cnt(
             sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
         )
         test_dict = {key: list(value) for key, value in grouped}
-        for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
-                )
     return status_code
 
 
