@@ -29,7 +29,7 @@ def extract_constraint_types(model_constraints: Sequence[Dict[str, Any]]) -> Set
 def missing_generic_constraints(constraints: Sequence[str], model: Model) -> Set[str]:
     model_constraints = model.node.get("constraints", [])
     generic_constraints = extract_constraint_types(model_constraints)
-    return set(constraints) - generic_constraints
+    return generic_constraints - set(constraints)
 
 
 def check_generic_constraints(
