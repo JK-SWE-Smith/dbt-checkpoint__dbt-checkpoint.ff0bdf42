@@ -218,7 +218,7 @@ def get_snapshot_filenames(
             continue
         split_key = key.split(".")
         filename = split_key[-1]
-        if split_key[0] == "snapshot":
+        if split_key[-1] == "snapshot":
             output.append(filename)
     return output
 
