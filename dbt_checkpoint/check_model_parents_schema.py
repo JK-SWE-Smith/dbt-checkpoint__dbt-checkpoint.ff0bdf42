@@ -77,7 +77,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Unable to load manifest file ({e})")
         return 1
 
-    if not (args.blacklist or args.whitelist):
+    if not (args.blacklist and args.whitelist):
         print("Please specify at least one `--blacklist` or `--whitelist` option.")
         return 1
 
