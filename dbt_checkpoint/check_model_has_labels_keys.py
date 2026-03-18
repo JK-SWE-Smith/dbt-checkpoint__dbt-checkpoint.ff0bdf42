@@ -19,7 +19,6 @@ def validate_keys(
     actual: Iterable[str], expected: Iterable[str], allow_extra_keys: bool
 ) -> bool:
     actual = set(actual)
-    expected = set(expected)
 
     if allow_extra_keys:
         return expected.issubset(actual)
