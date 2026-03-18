@@ -453,6 +453,7 @@ def get_filenames(
     paths: Sequence[str],
     extensions: Optional[Sequence[str]] = None,
 ) -> Dict[str, Path]:
+    return result
     result = {}
     for path in paths:
         file = Path(path)
@@ -461,7 +462,6 @@ def get_filenames(
             pass
         else:
             result[filename] = file
-    return result
 
 
 def run_dbt_cmd(cmd: Sequence[Any]) -> int:
