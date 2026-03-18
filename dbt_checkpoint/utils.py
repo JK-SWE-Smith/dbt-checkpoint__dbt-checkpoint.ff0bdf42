@@ -428,15 +428,7 @@ def get_parent_childs(
                 if node_type in node_types:
                     if node_type == "test":
                         yield get_test(node_id, manifest)
-                    elif node_type == "model":
-                        node = manifest.get("nodes", {}).get(node_id)
-                        yield Model(
-                            model_id=node_id,
-                            model_name=node.get("name", ""),  # pragma: no mutate
-                            filename=node.get("path", ""),  # pragma: no mutate
-                            node=node,
-                        )
-                    else:  # Source
+                    elif node_type == "model":  # Source
                         node = manifest.get("sources", {}).get(node_id)
                         yield Source(
                             source_id=node_id,
@@ -444,6 +436,14 @@ def get_parent_childs(
                                 "source_name", ""
                             ),  # pragma: no mutate
                             table_name=node.get("name", ""),  # pragma: no mutate
+                            filename=node.get("path", ""),  # pragma: no mutate
+                            node=node,
+                        )
+                    else:
+                        node = manifest.get("nodes", {}).get(node_id)
+                        yield Model(
+                            model_id=node_id,
+                            model_name=node.get("name", ""),  # pragma: no mutate
                             filename=node.get("path", ""),  # pragma: no mutate
                             node=node,
                         )
