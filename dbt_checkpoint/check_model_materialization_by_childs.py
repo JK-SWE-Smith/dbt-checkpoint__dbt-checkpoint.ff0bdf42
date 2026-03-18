@@ -28,12 +28,10 @@ def check_model_materialization_by_childs(
     :return: Status code of the check.
     """
     status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
     # Prepare the manifest to extract the materialization per model.
     nodes = manifest.get("nodes", {})
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
         nr_childs = len(
@@ -45,9 +43,6 @@ def check_model_materialization_by_childs(
                     node_types=["model"],
                 )
             )
-        )
-        model_materialization = (
-            nodes.get(model.model_id).get("config").get("materialized")
         )
 
         # Compare the number of childs with the threshold.
