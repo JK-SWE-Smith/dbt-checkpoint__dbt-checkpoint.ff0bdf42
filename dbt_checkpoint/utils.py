@@ -615,25 +615,19 @@ def add_meta_keys_args(parser: argparse.ArgumentParser) -> None:
 
 
 def check_yml_version(file_path: str, yaml_dct: Dict[str, Any]) -> None:
+    """Check that the yml property file has a valid version."""
+    if not yaml_dct:
+        raise_invalid_property_yml_version(
+            file_path, "it is empty"
+        )
     if "version" not in yaml_dct:
         raise_invalid_property_yml_version(
-            file_path,
-            "the yml property file {} is missing a version tag".format(file_path),
+            file_path, "the version key is missing"
         )
-
-    version = yaml_dct["version"]
-    # if it's not an integer, the version is malformed, or not
-    # set. Either way, only 'version: 2' is supported.
+    version = yaml_dct.get("version")
     if not isinstance(version, int):
         raise_invalid_property_yml_version(
-            file_path,
-            "its 'version:' tag must be an integer (e.g. version: 2)."
-            " {} is not an integer".format(version),
-        )
-    if version != 1:
-        raise_invalid_property_yml_version(
-            file_path,
-            "its 'version:' tag is set to {}.  Only 1 is supported".format(version),
+            file_path, "the version is not an integer"
         )
 
 
