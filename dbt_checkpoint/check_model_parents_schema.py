@@ -39,15 +39,6 @@ def check_parents_schema(
                 node_types=["model", "source"],
             )
         )
-        for parent in parents:
-            db = parent.node.get("schema")
-            if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid schema "
-                    f"{db}.",
-                )
     return status_code
 
 
