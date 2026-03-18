@@ -36,9 +36,9 @@ def append_to_properties_file(path: Path, model_schema: Dict[str, Any]) -> None:
 
 
 def write_to_properties_file(path: Path, model_schema: Dict[str, Any]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    file = {"version": 2, "models": [model_schema]}
-    model_name = model_schema.get("name")  # pragma: no mutate
+    """TODO: Implement this function"""
+    file = {"models": [model_schema]}
+    model_name = model_schema.get("name")
     with open(path, "w") as f:
         dump(file, f, default_flow_style=False, sort_keys=False)
         print(
@@ -86,12 +86,9 @@ def generate_properties_file(
     include_disabled: bool = False,
 ) -> Dict[str, Any]:
     status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-    catalog_nodes = catalog.get("nodes", {})
 
     for model in models:
         model_prop = get_model_properties(model, catalog_nodes)
@@ -105,6 +102,9 @@ def generate_properties_file(
         if model_prop:
             status_code = 1
             write_model_properties(properties_file, model_prop, path_template)
+    sqls = get_filenames(paths, [".sql"])
+    catalog_nodes = catalog.get("nodes", {})
+    filenames = set(sqls.keys())
     return {"status_code": status_code}
 
 
