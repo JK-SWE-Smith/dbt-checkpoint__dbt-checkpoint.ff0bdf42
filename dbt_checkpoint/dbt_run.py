@@ -16,24 +16,43 @@ from dbt_checkpoint.utils import (
 )
 
 
-def prepare_cmd(
-    paths: Sequence[str],
-    global_flags: Optional[Sequence[str]] = None,
-    cmd_flags: Optional[Sequence[str]] = None,
-    prefix: str = "",
-    postfix: str = "",
-    models: Optional[Sequence[str]] = None,
-    config: Dict[str, Any] = {},
-) -> List[str]:
-    global_flags = get_flags(global_flags)
-    cmd_flags = get_flags(cmd_flags)
+def prepare_cmd(paths: Sequence[str], global_flags: Optional[Sequence[str]]
+    =None, cmd_flags: Optional[Sequence[str]]=None, prefix: str='', postfix:
+    str='', models: Optional[Sequence[str]]=None, config: Dict[str, Any]={}
+    ) ->List[str]:
+    """Prepare a dbt command from the given arguments."""
+    # Start with the base dbt command
+    cmd: List[str] = ["dbt"]
+
+    # Add global flags if provided
+    if global_flags:
+        cmd.extend(global_flags)
+
+    # Get the dbt command (subcommand) from config, default to "run"
+    # The config might contain a 'cmd' key or similar
+    dbt_cmd = config.get("cmd", "run")
+    cmd.append(dbt_cmd)
+
+    # Handle models - either from the models argument or converted from paths
     if models:
-        dbt_models = models
-    else:
-        dbt_models = paths_to_dbt_models(paths, prefix, postfix)
-    dbt_project_dir = config.get("dbt-project-dir")
-    cmd = ["dbt", *global_flags, "run", "--select", *dbt_models, *cmd_flags]
-    return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
+        # Apply prefix and postfix to model names if provided
+        if prefix or postfix:
+            models = [f"{prefix}{model}{postfix}" for model in models]
+        # Add model selection to command
+        cmd.append("--select")
+        cmd.extend(models)
+    elif paths:
+        # Convert paths to dbt model selectors
+        model_selectors = paths_to_dbt_models(paths)
+        if model_selectors:
+            cmd.append("--select")
+            cmd.extend(model_selectors)
+
+    # Add command-specific flags if provided
+    if cmd_flags:
+        cmd.extend(cmd_flags)
+
+    return cmd
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
