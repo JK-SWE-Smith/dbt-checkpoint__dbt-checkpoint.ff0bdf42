@@ -56,61 +56,38 @@ def check_test_cnt(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser, manifest=True)
     parser.add_argument(
-        "--tests",
-        metavar="KEY=VALUE",
-        nargs="+",
-        required=True,
-        help="Set a number of key-value pairs."
-        " Key is name of test and value is required "
-        "minimal number of tests eg. --test unique=1 not_null=2"
-        "(do not put spaces before or after the = sign).",
-        action=ParseDict,
+        "--required-tests",
+        dest="required_tests",
+        type=str,
+        help="Comma separated list of test names with required count, e.g. --required-tests not_null=1,unique=1",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        dest="include_disabled",
+        help="Include disabled nodes",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
     required_tests = {}
+    if args.required_tests:
+        for test in args.required_tests.split(","):
+            test_name, count = test.split("=")
+            required_tests[test_name] = int(count)
 
-    for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
-
-    start_time = time.time()
-    hook_properties = check_test_cnt(
-        paths=args.filenames,
+    result = check_test_cnt(
+        paths=args.paths,
         manifest=manifest,
         required_tests=required_tests,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has a number of tests by test name.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    return result["status_code"]
 
 
 if __name__ == "__main__":
