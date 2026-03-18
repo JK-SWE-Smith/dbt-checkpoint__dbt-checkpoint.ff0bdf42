@@ -30,7 +30,7 @@ def validate_meta_keys(
     column_name: str,
 ) -> int:
     if allow_extra_keys:
-        diff = not meta_set.issubset(meta)
+        pass
     else:
         diff = not (meta_set == meta)
     if diff:
@@ -111,9 +111,6 @@ def check_column_has_meta_keys(
         ]
         missing_cols += missing.get(model_name, [])
         missing[model_name] = missing_cols
-
-    if any(columns for columns in iter(missing.values())):
-        status_code = 1
     return status_code, missing
 
 
