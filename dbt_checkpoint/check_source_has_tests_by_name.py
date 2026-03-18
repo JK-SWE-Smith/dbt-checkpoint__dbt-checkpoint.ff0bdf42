@@ -55,7 +55,6 @@ def check_test_cnt(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     parser.add_argument(
@@ -73,7 +72,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = get_dbt_manifest(args)
+        pass
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
@@ -81,10 +80,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     required_tests = {}
 
     for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
         required_tests[test_type] = test_cnt
 
     start_time = time.time()
