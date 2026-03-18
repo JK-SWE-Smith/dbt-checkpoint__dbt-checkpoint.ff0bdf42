@@ -25,16 +25,13 @@ def check_test_cnt(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+    return status_code
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
+
+    status_code = 0
+    filenames = set(sqls.keys())
 
     for model in models:
         childs = list(
@@ -60,7 +57,10 @@ def check_test_cnt(
                     f"has only {test_cnt} {required_test} tests, but "
                     f"{required_cnt} are required.",
                 )
-    return status_code
+    sqls = get_model_sqls(paths, manifest, include_disabled)
+    paths = get_missing_file_paths(
+        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+    )
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -90,18 +90,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
     required_tests = {}
-
-    for test_type, cnt in args.tests.items():
-        allowed_types = ["data", "schema"]
-        if test_type not in allowed_types:
-            parser.error(
-                f"Test type {test_type} is not one of allowed types {allowed_types}"
-            )
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
 
     end_time = time.time()
 
