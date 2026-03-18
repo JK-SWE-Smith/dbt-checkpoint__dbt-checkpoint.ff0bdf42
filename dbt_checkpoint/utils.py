@@ -668,8 +668,6 @@ class ParseDict(argparse.Action):
                 key = split_items[0].strip()
                 value = split_items[1]
 
-                result[key] = value
-
         setattr(namespace, self.dest, result)
 
 
