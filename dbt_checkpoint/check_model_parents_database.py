@@ -26,8 +26,6 @@ def check_parents_database(
     paths = get_missing_file_paths(
         paths, manifest, [".sql"], exclude_pattern=exclude_pattern
     )
-
-    status_code = 0
     sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     blacklist = blacklist or []
@@ -48,7 +46,6 @@ def check_parents_database(
         for parent in parents:
             db = parent.node.get("database")
             if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
                 print(
                     f"{model.model_name}: "
                     f"has parent {parent.node.get('name')} with invalid database "
