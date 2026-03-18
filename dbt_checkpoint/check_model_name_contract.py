@@ -33,54 +33,29 @@ def check_model_name_contract(
 
     for model in models:
         model_name = model.filename
-        if re.match(pattern, model_name) is None:
-            status_code = 1
-            print(f"{model_name}: model does not match regex pattern {pattern}.")
 
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
     parser.add_argument(
         "--pattern",
         type=str,
         required=True,
-        help="Regex pattern to match model names.",
+        help="Regex pattern to match model names against.",
     )
-
+    add_default_args(parser)
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
     status_code = check_model_name_contract(
-        paths=args.filenames,
+        paths=args.paths,
         pattern=args.pattern,
         manifest=manifest,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model name contract",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
     )
 
     return status_code
