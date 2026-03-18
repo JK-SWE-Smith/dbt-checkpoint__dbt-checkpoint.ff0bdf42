@@ -15,15 +15,11 @@ MIXPANEL_PROD_ENV = "3fa3db873f6950d10bd770a49c57e33e"
 # TODO: replace this tracking class with a tracking decorator
 class dbtCheckpointTracking:
     def __init__(self, script_args: Dict[str, Any]):
-        config_path = script_args.get("config")
-        if config_path is None or not isinstance(config_path, str):
-            raise ValueError("config_path must be a non-empty string")
-
-        self.config = get_config_file(config_path)
-
+        """TODO: Implement this function"""
         self.script_args = script_args
-        self.token = self._get_mixpanel_env_token()
+        self.config = get_config_file()
         self.disable_tracking = self.config.get("disable-tracking", False)
+        self.token = self._get_mixpanel_env_token()
 
     def track_hook_event(
         self,
