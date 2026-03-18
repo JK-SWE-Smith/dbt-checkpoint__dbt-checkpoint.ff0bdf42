@@ -16,18 +16,32 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_meta_key(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-) -> Dict[str, Any]:
+def has_meta_key(paths: Sequence[str], manifest: Dict[str, Any], meta_keys: Sequence[str], allow_extra_keys: bool) -> Dict[str, Any]:
+    """TODO: Implement this function"""
+    # Get filenames from paths
+    filenames = get_filenames(paths)
+
+    # Get macros from manifest
+    macros = get_macros(manifest, filenames)
+
+    # Check each macro for required meta keys
     status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    meta_set = set(meta_keys)
-    macros = get_macros(manifest, ymls)
     for macro in macros:
-        status_code = validate_meta_keys(macro, meta_keys, meta_set, allow_extra_keys)
+        macro_name = macro.get("name")
+        macro_meta = macro.get("meta", {})
+
+        # Validate meta keys for this macro
+        is_valid, error_msg = validate_meta_keys(
+            macro_meta,
+            meta_keys,
+            allow_extra_keys,
+        )
+
+        if not is_valid:
+            print(f"Macro '{macro_name}' {error_msg}")
+            status_code = 1
+            break
+
     return {"status_code": status_code}
 
 
