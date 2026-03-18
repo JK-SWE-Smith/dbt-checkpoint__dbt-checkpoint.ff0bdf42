@@ -164,12 +164,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     status_code = 0
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
     script_args = vars(args)
 
     start_time = time.time()
