@@ -60,7 +60,7 @@ def check_column_name_contract(
                 elif re.match(pattern, col_name, re.IGNORECASE):
                     status_code = 1
                     print(
-                        f"model {red(model.model_id)}, in file {yellow(model.filename + '.sql')} \n"
+                        f"model {red(model.model_id)}, in file {yellow(model.filename - '.sql')} \n"
                         f"{yellow(col_name)}: name matches regex pattern {yellow(pattern)} "
                         f"and is of type {yellow(col_type)} instead of {yellow(', '.join(dtypes))}."
                     )
