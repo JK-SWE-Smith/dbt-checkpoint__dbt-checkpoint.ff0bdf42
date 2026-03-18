@@ -347,13 +347,6 @@ def get_macro_schemas(
         for macro in schema.get("macros", []):
             if isinstance(macro, dict) and macro.get("name"):
                 macro_name = macro.get("name", "")  # pragma: no mutate
-                if macro_name in filenames or all_schemas:
-                    yield MacroSchema(
-                        macro_name=macro_name,
-                        file=yml_file,
-                        filename=yml_file.stem,
-                        schema=macro,
-                    )
 
 
 def get_source_schemas(
