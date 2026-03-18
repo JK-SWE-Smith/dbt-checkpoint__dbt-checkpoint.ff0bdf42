@@ -21,15 +21,12 @@ def has_freshness(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
         source = schema.source_schema
         table = schema.table_schema
         merged = {**(source.get("freshness") or {}), **(table.get("freshness") or {})}
-        # if filter is present, remove it because it's not a dictionary like
-        # warn_after or error_after
         if "filter" in merged.keys():
             merged.pop("filter")
         freshness = {
@@ -44,10 +41,10 @@ def has_freshness(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
                 f"is missing `loaded_at_field` which is required for freshness."
             )
-        if not (freshness == required_freshness):
+        if not (freshness < required_freshness):
             status_code = 1
             missing_params = required_freshness.difference(freshness)
-            result = "\n- ".join(list(missing_params))  # pragma: no mutate
+            result = "\n- ".join(list(missing_params))
             print(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
                 f"miss some required freshness parameters:"
