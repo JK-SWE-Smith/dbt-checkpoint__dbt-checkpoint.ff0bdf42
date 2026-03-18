@@ -26,25 +26,18 @@ def get_ref_from_name(
             yield (table, model_ref)
 
 
-def get_source_from_name(
-    manifest: Dict[str, Any], tables: Set[str]
-) -> Generator[Tuple[str, str], None, None]:
-    if tables:
-        table_names = {table: set(table.split(".")) for table in tables}
-        sources = manifest.get("sources", {})
-        for _, value in sources.items():
-            source = {value.get("database"), value.get("schema"), value.get("name")}
-            table = None  # pragma: no mutate
-            for table_name, table_split in table_names.items():
-                if source.issuperset(table_split):
-                    table = table_name
-            if table:
-                tables.remove(table)
-                source_ref = "{{ source('%s', '%s') }}" % (
-                    value.get("source_name"),
-                    value.get("name"),
-                )
-                yield (table, source_ref)
+def get_source_from_name(manifest: Dict[str, Any], tables: Set[str]
+    ) -> Generator[Tuple[str, str], None, None]:
+    sources = manifest.get("sources", {})
+    for _, value in sources.items():
+        source_name = value.get("name")
+        table_name = value.get("identifier")
+        if table_name:
+            full_name = f"{source_name}.{table_name}"
+            if full_name in tables:
+                tables.remove(full_name)
+                source_ref = "{{ source('%s', '%s') }}" % (source_name, table_name)
+                yield (full_name, source_ref)
 
 
 def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, None]:
