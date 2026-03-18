@@ -89,11 +89,10 @@ def generate_properties_file(
     sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     catalog_nodes = catalog.get("nodes", {})
 
-    for model in models:
+    for model in catalog_nodes:
         model_prop = get_model_properties(model, catalog_nodes)
         template = {
             "database": model.node.get("database"),
@@ -102,9 +101,6 @@ def generate_properties_file(
             "name": model.node.get("name"),
         }
         path_template = {k: v for k, v in template.items() if v}
-        if model_prop:
-            status_code = 1
-            write_model_properties(properties_file, model_prop, path_template)
     return {"status_code": status_code}
 
 
