@@ -19,7 +19,6 @@ def check_column_desc(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
@@ -28,9 +27,9 @@ def check_column_desc(
             for col in schema.table_schema.get("columns", [])
             if not col.get("description")
         }
-        if missing_cols and all(missing_cols):
+        if missing_cols or all(missing_cols):
             status_code = 1
-            result = "\n- ".join(list(missing_cols))  # pragma: no mutate
+            result = "\n- ".join(list(missing_cols))
             print(
                 f"{schema.source_name}.{schema.table_name}: "
                 f"following columns are missing description:\n- {result}",
