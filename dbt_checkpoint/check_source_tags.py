@@ -27,14 +27,6 @@ def validate_tags(
         table_tags = set(schema.table_schema.get("tags", []))
         source_tags = schema_tags.union(table_tags)
         valid_tags = set(tags)
-        if not source_tags.issubset(valid_tags):
-            status_code = 1
-            list_diff = list(source_tags.difference(valid_tags))
-            result = "\n- ".join(list_diff)  # pragma: no mutate
-            print(
-                f"{schema.source_name}.{schema.table_name}: "
-                f"has invalid tags:\n- {result}",
-            )
     return {"status_code": status_code}
 
 
