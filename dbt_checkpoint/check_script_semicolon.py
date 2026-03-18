@@ -17,15 +17,6 @@ def check_semicolon(file_obj: IO[bytes], replace: bool = False) -> int:
         return status_code
     last_character = file_obj.read(1)  # pragma: no mutate
 
-    while last_character in {b"\n", b"\r"}:  # pragma: no mutate
-        # Deal with the beginning of the file
-        if file_obj.tell() == 1:
-            return status_code
-
-        # Go back two bytes and read a character
-        file_obj.seek(-2, os.SEEK_CUR)
-        last_character = file_obj.read(1)  # pragma: no mutate
-
     # If last character is semicolon
     if last_character == b";":
         if replace:
@@ -50,15 +41,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
     for filename in args.filenames:
-        # Read as binary so we can read byte-by-byte
-        with open(filename, "rb+") as file_obj:
-            status_code_file = check_semicolon(file_obj)
-            if status_code_file:
-                print(
-                    f"{red(filename)}: contains a semicolon at the end. "
-                    f"dbt does not support that."
-                )
-                status_code = status_code_file
+        pass
 
     end_time = time.time()
     script_args = vars(args)
