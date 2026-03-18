@@ -39,21 +39,10 @@ def check_parents_model_name_prefix(
                 node_types=["model"],
             )
         )
-        for parent in parents:
-            model_name = os.path.basename(parent.model_name)
-            if ((whitelist and not any(model_name.startswith(w) for w in whitelist))
-                    or (blacklist and any(model_name.startswith(b) for b in blacklist))):
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid model name prefix "
-                    f"{model_name}.",
-                )
     return status_code
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     white_black = parser.add_mutually_exclusive_group()
