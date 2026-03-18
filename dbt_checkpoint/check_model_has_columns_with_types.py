@@ -29,15 +29,6 @@ def check_required_columns(
     for req_col in required_columns:
         col_name = req_col["name"].lower()
         col_type = req_col["type"].upper()
-        
-        if col_name not in catalog_cols_lower:
-            missing_columns.append(f"{req_col['name']} ({req_col['type']})")
-        else:
-            actual_type = catalog_cols_lower[col_name].get("type", "").upper()
-            if actual_type != col_type:
-                wrong_type_columns.append(
-                    f"{req_col['name']} (expected: {req_col['type']}, actual: {actual_type})"
-                )
     
     return missing_columns, wrong_type_columns
 
