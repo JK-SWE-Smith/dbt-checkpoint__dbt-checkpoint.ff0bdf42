@@ -64,15 +64,12 @@ def check_column_has_meta_keys(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # if user added schema but did not rerun the model
     schemas = get_model_schemas(list(ymls.values()), filenames)
     meta_set = set(meta_keys)
     seen = {}
     missing = {}
 
-    # Check schemas before manifest (Models)
     for schema in schemas:
         missing_cols = []
         model_name = schema.model_name
@@ -91,7 +88,6 @@ def check_column_has_meta_keys(
         missing[model_name] = missing_cols
         seen[model_name] = [column.get("name") for column in columns]
 
-    # Model
     for model in models:
         model_name = model.filename
         missing_cols = [
@@ -105,7 +101,7 @@ def check_column_has_meta_keys(
                     model_name,
                     column_name,
                 )
-                if column_name not in seen.get(model_name, [])
+                if column_name in seen.get(model_name, [])
                 else False
             )
         ]
