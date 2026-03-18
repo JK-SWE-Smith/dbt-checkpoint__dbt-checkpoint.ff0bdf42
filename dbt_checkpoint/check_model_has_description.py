@@ -17,40 +17,35 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_description(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
-    paths = get_missing_file_paths(  # type: ignore
-        paths, manifest, exclude_pattern=exclude_pattern
+def has_description(paths: Sequence[str], manifest: Dict[str, Any],
+    exclude_pattern: str, include_disabled: bool=False) -> Dict[str, Any]:
+    """Check if models have description."""
+    # Get models from paths
+    models = get_models(
+        manifest=manifest,
+        paths=paths,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
 
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+    # Collect paths of models without description
+    statuses = []
+    for model in models:
+        node = model.get("node", {})
+        # Check if the model has a description
+        description = node.get("description", "")
+        if not description:
+            statuses.append(model.get("path", ""))
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # If there are models without description, return error
+    if statuses:
+        return {
+            "status_code": 1,
+            "message": "Models without description",
+            "files": statuses,
+        }
 
-    # if user added schema but did not rerun the model
-    schemas = get_model_schemas(list(ymls.values()), filenames)
-    # convert to sets
-    in_models = {model.filename for model in models if model.node.get("description")}
-    in_schemas = {
-        schema.model_name for schema in schemas if schema.schema.get("description")
-    }
-    missing = filenames.difference(in_models, in_schemas)
-
-    for model in missing:
-        status_code = 1
-        print(
-            f"{red(sqls.get(model))}: "
-            f"does not have defined description or properties file is missing.",
-        )
-    return {"status_code": status_code}
+    return {"status_code": 0}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
