@@ -565,15 +565,49 @@ def add_default_args(parser: argparse.ArgumentParser) -> None:
 
 def add_dbt_cmd_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
-        "--global-flags",
-        nargs="*",
-        help="""Global dbt flags applicable to all subcommands.
-        Instead of dash `-` please use `+`.""",
+        "--project-dir",
+        type=str,
+        default="",
+        help="""Location of the dbt project directory.
+        """,
     )
     parser.add_argument(
-        "--cmd-flags",
-        nargs="*",
-        help="Command-specific dbt flags. Instead of dash `-` please use `+`.",
+        "--profiles-dir",
+        type=str,
+        default="",
+        help="""Location of the dbt profiles directory.
+        """,
+    )
+    parser.add_argument(
+        "--target",
+        type=str,
+        default="",
+        help="""Target name to use while executing dbt commands.
+        """,
+    )
+    parser.add_argument(
+        "--vars",
+        type=str,
+        default="",
+        help="""Supply variables to the project. This argument will be passed to
+        dbt as `--vars`.
+        """,
+    )
+    parser.add_argument(
+        "--defer",
+        action="store_true",
+        help="""If selected, dbt will defer resolution of queries to the state
+        instead of the database.
+        """,
+    )
+    parser.add_argument(
+        "--state",
+        type=str,
+        default="",
+        help="""Path to the manifest from a previous dbt invocation to use for
+        state comparison. By default, the manifest is looked up in the target
+        directory.
+        """,
     )
 
 
