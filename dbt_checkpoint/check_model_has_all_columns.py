@@ -18,14 +18,16 @@ from dbt_checkpoint.utils import (
 )
 
 
-def compare_columns(
-    catalog_columns: Dict[str, Any], model_columns: Dict[str, Any]
-) -> Tuple[Set[str], Set[str]]:
-    catalog_cols = {col.lower() for col in catalog_columns.keys()}
-    model_cols = {col.lower() for col in model_columns.keys()}
-    model_only = model_cols.difference(catalog_cols)
-    catalog_only = catalog_cols.difference(model_cols)
-    return model_only, catalog_only
+def compare_columns(catalog_columns: Dict[str, Any], model_columns: Dict[
+    str, Any]) -> Tuple[Set[str], Set[str]]:
+    """TODO: Implement this function"""
+    catalog_keys = set(catalog_columns.keys())
+    model_keys = set(model_columns.keys())
+
+    model_only = model_keys - catalog_keys
+    catalog_only = catalog_keys - model_keys
+
+    return (model_only, catalog_only)
 
 
 def check_model_columns(
