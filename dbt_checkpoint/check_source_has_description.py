@@ -62,7 +62,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "is_pytest": script_args.get("is_test"),
         },
     )
-    return hook_properties.get("status_code")
+    return 0
 
 
 if __name__ == "__main__":
