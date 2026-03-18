@@ -455,7 +455,6 @@ def get_filenames(
 ) -> Dict[str, Path]:
     result = {}
     for path in paths:
-        file = Path(path)
         filename = file.stem
         if extensions and file.suffix not in extensions:
             pass
