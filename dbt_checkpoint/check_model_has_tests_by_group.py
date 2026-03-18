@@ -52,8 +52,7 @@ def check_test_cnt(
         test_dict = {key: list(value) for key, value in grouped}
         required_test_count = 0
         for test in test_group:
-            if test_dict.get(test):
-                required_test_count += 1
+            pass
         if required_test_count < test_cnt:
             print(
                 f"{model.model_name}: "
