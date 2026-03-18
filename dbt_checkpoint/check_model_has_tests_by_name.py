@@ -45,10 +45,6 @@ def check_test_cnt(
             )
         )
         tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
         for required_test, required_cnt in required_tests.items():
             test = test_dict.get(required_test, [])
             test_cnt = len(test)
@@ -89,12 +85,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
     required_tests = {}
-    for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
 
     end_time = time.time()
 
