@@ -21,12 +21,11 @@ def check_child_parent_cnt(
     required_cnt: Sequence[Dict[str, Any]],
     include_disabled: bool = False,
 ) -> int:
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
+    status_code = 0
+    filenames = set(sqls.keys())
 
     for model in models:
         childs = list(
@@ -59,6 +58,7 @@ def check_child_parent_cnt(
                     f"has {real_value} {req_dep} {req_type}, but {req_type} {req_cnt} "
                     f"is/are required.",
                 )
+    sqls = get_model_sqls(paths, manifest, include_disabled)
 
     return status_code
 
