@@ -13,16 +13,24 @@ from dbt_checkpoint.utils import get_flags
 from dbt_checkpoint.utils import run_dbt_cmd
 
 
-def prepare_cmd(
-    global_flags: Optional[Sequence[str]] = None,
-    cmd_flags: Optional[Sequence[str]] = None,
-    config: Dict[str, Any] = {},
-) -> List[str]:
-    global_flags = get_flags(global_flags)
-    cmd_flags = get_flags(cmd_flags)
-    dbt_project_dir = config.get("dbt-project-dir")
-    cmd = ["dbt", *global_flags, "parse", *cmd_flags]
-    return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
+def prepare_cmd(global_flags: Optional[Sequence[str]]=None, cmd_flags:
+    Optional[Sequence[str]]=None, config: Dict[str, Any]={}) ->List[str]:
+    """TODO: Implement this function"""
+    # Get the dbt command from config (e.g., 'run', 'test', 'docs generate')
+    cmd = get_flags(config)
+    
+    # Build the command list
+    result = [cmd]
+    
+    # Add global flags if provided
+    if global_flags:
+        result.extend(global_flags)
+    
+    # Add command-specific flags if provided
+    if cmd_flags:
+        result.extend(cmd_flags)
+    
+    return result
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
