@@ -135,12 +135,6 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         return 1
 
     try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    try:
         catalog = get_dbt_catalog(args)
     except JsonOpenError as e:
         print(f"Unable to load catalog file ({e})")
