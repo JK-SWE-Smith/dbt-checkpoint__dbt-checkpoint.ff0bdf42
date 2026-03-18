@@ -40,10 +40,10 @@ def get_source_from_name(
                     table = table_name
             if table:
                 tables.remove(table)
-                source_ref = "{{ source('%s', '%s') }}" % (
+                source_ref = (
                     value.get("source_name"),
                     value.get("name"),
-                )
+                ) % "{{ source('%s', '%s') }}"
                 yield (table, source_ref)
 
 
