@@ -165,32 +165,6 @@ def get_models(
     include_disabled: bool = False,
 ) -> Generator[Model, None, None]:
     nodes = manifest.get("nodes", {})
-    for key, node in nodes.items():
-        # Ephemeral models break many tests and should be wholly excluded,
-        # someone can make an argument for their inclusion on a case by case basis
-        # in which case we would pass `include_ephemeral`
-        if (
-            not include_ephemeral
-            and node.get("config", {}).get("materialized") == "ephemeral"
-        ):
-            continue
-        # In case a disabled model is still in `nodes`
-        if not include_disabled and not node.get("config", {}).get("enabled", True):
-            continue
-        split_key = key.split(".")
-        # Versions are supported since dbt-core 1.5
-        if node.get("version") and split_key[-1] == f"v{node.get('version')}":
-            # dbt versioned filenames can be either `model_name` or `model_name_v{version}`
-            filename_candidates = [
-                f"{split_key[-2]}",
-                f"{split_key[-2]}_v{node.get('version')}",
-            ]
-        else:
-            filename_candidates = [split_key[-1]]
-        if split_key[0] == "model":
-            for fn in filename_candidates:
-                if fn in filenames:
-                    yield Model(key, node.get("name"), fn, node)  # pragma: no mutate
 
 
 def get_ephemeral(
