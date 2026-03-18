@@ -417,36 +417,65 @@ def get_test(node_id: str, manifest: Dict[str, Any]) -> Test:
     )
 
 
-def get_parent_childs(
-    manifest: Dict[str, Any], obj: Any, manifest_node: str, node_types: List[str]
-) -> Generator[Union[Test, Model, Source], None, None]:
-    deps = manifest.get(manifest_node, {})
-    for dep_name, dep_items in deps.items():
-        if obj_in_deps(obj, dep_name):
-            for node_id in dep_items:
-                node_type = node_id.split(".")[0]
-                if node_type in node_types:
-                    if node_type == "test":
-                        yield get_test(node_id, manifest)
-                    elif node_type == "model":
-                        node = manifest.get("nodes", {}).get(node_id)
-                        yield Model(
-                            model_id=node_id,
-                            model_name=node.get("name", ""),  # pragma: no mutate
-                            filename=node.get("path", ""),  # pragma: no mutate
-                            node=node,
-                        )
-                    else:  # Source
-                        node = manifest.get("sources", {}).get(node_id)
-                        yield Source(
-                            source_id=node_id,
-                            source_name=node.get(
-                                "source_name", ""
-                            ),  # pragma: no mutate
-                            table_name=node.get("name", ""),  # pragma: no mutate
-                            filename=node.get("path", ""),  # pragma: no mutate
-                            node=node,
-                        )
+def get_parent_childs(manifest: Dict[str, Any], obj: Any, manifest_node:
+    str, node_types: List[str]) ->Generator[Union[Test, Model, Source],
+    None, None]:
+    """TODO: Implement this function"""
+    # Get the unique ID from the object
+    obj_id = None
+    if isinstance(obj, Model):
+        obj_id = obj.model_id
+    elif isinstance(obj, Source):
+        obj_id = obj.source_id
+    elif isinstance(obj, Test):
+        obj_id = obj.test_id
+    
+    if obj_id is None:
+        return
+    
+    # Get the parent or child map from manifest
+    if manifest_node == "parent":
+        relation_map = manifest.get("parent_map", {})
+    elif manifest_node == "child":
+        relation_map = manifest.get("child_map", {})
+    else:
+        return
+    
+    # Get the list of parent/child IDs
+    related_ids = relation_map.get(obj_id, [])
+    
+    # Get all nodes from manifest
+    nodes = manifest.get("nodes", {})
+    
+    for related_id in related_ids:
+        # Check if the related node is in the node types we want
+        node_type = related_id.split(".")[0]
+        if node_type not in node_types:
+            continue
+        
+        # Get the node from manifest
+        related_node = nodes.get(related_id)
+        if related_node is None:
+            continue
+        
+        # Yield the appropriate object type
+        if node_type == "test":
+            yield get_test(related_id, manifest)
+        elif node_type == "model":
+            yield Model(
+                model_id=related_id,
+                model_name=related_node.get("name"),
+                filename=related_id.split(".")[-1],
+                node=related_node,
+            )
+        elif node_type == "source":
+            yield Source(
+                source_id=related_id,
+                source_name=related_node.get("name"),
+                table_name=related_node.get("alias", related_node.get("name")),
+                filename=related_id.split(".")[-1],
+                node=related_node,
+            )
 
 
 def get_filenames(
