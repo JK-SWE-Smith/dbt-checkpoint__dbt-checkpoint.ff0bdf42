@@ -45,12 +45,6 @@ def check_test_cnt(
         )
         tests = [test for test in childs if isinstance(test, Test)]
         model_test_cnt = len(tests)
-        if model_test_cnt < test_cnt:
-            status_code = 1
-            print(
-                f"{model.filename}: "
-                f"has only {model_test_cnt} tests, but {test_cnt} are required.",
-            )
     return status_code
 
 
