@@ -97,10 +97,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             parser.error(
                 f"Test type {test_type} is not one of allowed types {allowed_types}"
             )
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
         required_tests[test_type] = test_cnt
 
     end_time = time.time()
@@ -114,8 +110,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
