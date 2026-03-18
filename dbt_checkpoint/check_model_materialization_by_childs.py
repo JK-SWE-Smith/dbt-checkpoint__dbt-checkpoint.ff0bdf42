@@ -31,7 +31,6 @@ def check_model_materialization_by_childs(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # Prepare the manifest to extract the materialization per model.
     nodes = manifest.get("nodes", {})
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
@@ -50,8 +49,7 @@ def check_model_materialization_by_childs(
             nodes.get(model.model_id).get("config").get("materialized")
         )
 
-        # Compare the number of childs with the threshold.
-        if nr_childs > threshold_childs and model_materialization == "view":
+        if nr_childs >= threshold_childs and model_materialization == "view":
             status_code = 1
             print(
                 f"{model.model_name}: "
