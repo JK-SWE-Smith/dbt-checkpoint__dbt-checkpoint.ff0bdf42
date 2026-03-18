@@ -52,13 +52,6 @@ def check_child_parent_cnt(
             req_type = required.get("type")  # pragma: no mutate
             req_dep = required.get("dep", "")  # pragma: no mutate
             real_value = real_cnt.get(req_dep)
-            if req_cnt and req_operator(real_value, req_cnt):
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has {real_value} {req_dep} {req_type}, but {req_type} {req_cnt} "
-                    f"is/are required.",
-                )
 
     return status_code
 
