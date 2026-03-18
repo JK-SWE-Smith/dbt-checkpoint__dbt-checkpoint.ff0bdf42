@@ -90,7 +90,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             test_cnt = int(cnt)
         except ValueError:
             parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
+        required_tests[test_cnt] = test_type
 
     start_time = time.time()
     hook_properties = check_test_cnt(
