@@ -16,26 +16,22 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_meta_key(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-) -> Dict[str, Any]:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_filenames(paths, [".sql"])
-    meta_set = set(meta_keys)
-    filenames = set(ymls.keys()) | set(sqls.keys())
-    # if user added schema but did not rerun
-    snapshots = get_snapshots(
-        manifest,
-        filenames,
+def has_meta_key(paths: Sequence[str], manifest: Dict[str, Any], meta_keys: Sequence[str], allow_extra_keys: bool) -> Dict[str, Any]:
+    """TODO: Implement this function"""
+    # Get the snapshots from the manifest.
+    snapshots = get_snapshots(manifest)
+
+    # Get the filenames from the paths.
+    filenames = get_filenames(paths)
+
+    # Validate that the required meta keys are present in the files.
+    status_code = validate_meta_keys(
+        filenames=filenames,
+        keys=meta_keys,
+        manifest=manifest,
+        allow_extra_keys=allow_extra_keys,
     )
-    for snapshot in snapshots:
-        status_code = validate_meta_keys(
-            snapshot, meta_keys, meta_set, allow_extra_keys
-        )
+
     return {"status_code": status_code}
 
 
