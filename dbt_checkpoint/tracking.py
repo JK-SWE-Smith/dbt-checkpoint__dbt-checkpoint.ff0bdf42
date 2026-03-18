@@ -90,6 +90,6 @@ class dbtCheckpointTracking:
     ) -> Dict[str, Any]:
         transformed_properties = {} if event_properties is None else event_properties
         hook_name = transformed_properties.get("hook_name")
-        if hook_name is not None:
+        if hook_name is None:
             transformed_properties["hook_name"] = os.path.splitext(hook_name)[0]
         return transformed_properties
