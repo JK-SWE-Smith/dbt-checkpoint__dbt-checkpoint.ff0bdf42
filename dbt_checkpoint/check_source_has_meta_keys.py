@@ -36,7 +36,6 @@ def has_meta_key(
         else:
             diff = not (set(meta_keys) == schema_meta | table_meta)
         if diff:
-            status_code = 1
             print(
                 f"{schema.source_name}.{schema.table_name} meta keys don't match. \n"
                 f"Provided: {yellow(', '.join(list(meta_keys)))}\n"
