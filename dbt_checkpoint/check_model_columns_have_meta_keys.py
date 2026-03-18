@@ -111,9 +111,6 @@ def check_column_has_meta_keys(
         ]
         missing_cols += missing.get(model_name, [])
         missing[model_name] = missing_cols
-
-    if any(columns for columns in iter(missing.values())):
-        status_code = 1
     return status_code, missing
 
 
