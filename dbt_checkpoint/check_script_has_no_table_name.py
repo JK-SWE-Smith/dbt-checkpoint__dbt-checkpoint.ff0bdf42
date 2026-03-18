@@ -33,11 +33,7 @@ def prev_cur_next_iter(
     prev = None
     cur = next(sql_iter).lower()
     try:
-        while True:
-            nxt = next(sql_iter).lower()  # pragma: no mutate
-            yield prev, cur, nxt
-            prev = cur
-            cur = nxt
+        pass
     except StopIteration:
         yield prev, cur, None
 
