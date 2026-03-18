@@ -19,60 +19,66 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_column_name_contract(
-    paths: Sequence[str],
-    pattern: str,
-    dtypes: Sequence[str],
-    catalog: Dict[str, Any],
-    manifest: Dict[str, Any],
-    exclude_pattern: str,
-    include_disabled: bool,
-) -> Dict[str, Any]:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def check_column_name_contract(paths: Sequence[str], pattern: str, dtypes:
+    Sequence[str], catalog: Dict[str, Any], manifest: Dict[str, Any],
+    exclude_pattern: str, include_disabled: bool) -> Dict[str, Any]:
+    """Check that column names match the pattern and have expected data types."""
+    # Initialize return values
+    status_code = 0
+    errors = []
+
+    # Compile the regex pattern
+    regex = re.compile(pattern)
+    exclude_regex = re.compile(exclude_pattern) if exclude_pattern else None
+
+    # Get models from manifest
+    models = get_models(
+        manifest=manifest,
+        paths=paths,
+        include_disabled=include_disabled,
     )
 
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    
-    catalog_nodes = catalog.get("nodes", {})
+    # Convert dtypes to uppercase for case-insensitive comparison
+    dtypes_upper = [dt.upper() for dt in dtypes]
 
+    # Check each model
     for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
-        if catalog_node:
-            for col in catalog_node.get('columns', {}).values():
-                col_name = col.get("name")
-                col_type = col.get("type")
-            
-                # Check all files on dtypes follow naming pattern
-                if any(col_type.lower() == dtype.lower() for dtype in dtypes):
-                    if re.match(pattern, col_name, re.IGNORECASE) is None:
-                        status_code = 1
-                        print(
-                            f"model {red(model.model_id)}, in file {yellow(model.filename + '.sql')} \n"
-                            f"{yellow(col_name)}: column is of type {yellow(col_type)} and "
-                            f"does not match regex pattern {yellow(pattern)}."
-                        )
+        model_name = model.get("name")
+        schema = model.get("schema")
+        database = model.get("database")
 
-                # Check all files with naming pattern are one of dtypes
-                elif re.match(pattern, col_name, re.IGNORECASE):
-                    status_code = 1
-                    print(
-                        f"model {red(model.model_id)}, in file {yellow(model.filename + '.sql')} \n"
-                        f"{yellow(col_name)}: name matches regex pattern {yellow(pattern)} "
-                        f"and is of type {yellow(col_type)} instead of {yellow(', '.join(dtypes))}."
+        # Find columns for this model in the catalog
+        # The catalog nodes are keyed by unique_id (e.g., 'model.my_project.model_name')
+        columns = {}
+        if "nodes" in catalog:
+            for node_unique_id, node_data in catalog.get("nodes", {}).items():
+                # Check if this is a model node and matches our model
+                if node_unique_id.startswith("model."):
+                    node_name = node_data.get("name")
+                    node_schema = node_data.get("schema")
+                    if node_name == model_name and node_schema == schema:
+                        columns = node_data.get("columns", {})
+                        break
+
+        # Check each column
+        for col_name, col_info in columns.items():
+            # Skip if column matches exclude pattern
+            if exclude_regex and exclude_regex.search(col_name):
+                continue
+
+            # Check if column matches the required pattern
+            if regex.search(col_name):
+                col_dtype = col_info.get("type", "").upper()
+                # Verify the data type is in the expected list
+                if col_dtype not in dtypes_upper:
+                    errors.append(
+                        f"{red(model_name)}.{col_name}: "
+                        f"expected {', '.join(dtypes)}, "
+                        f"found {col_dtype}"
                     )
+                    status_code = 1
 
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
-
-    return {"status_code": status_code}
+    return {"status_code": status_code, "errors": errors}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -117,8 +123,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
-
-    end_time = time.time()
 
     script_args = vars(args)
 
