@@ -89,12 +89,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
     required_tests = {}
-    for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
 
     end_time = time.time()
 
