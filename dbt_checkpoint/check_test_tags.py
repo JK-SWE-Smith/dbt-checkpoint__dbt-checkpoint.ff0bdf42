@@ -60,53 +60,42 @@ def validate_tags(
 
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
     parser.add_argument(
         "--tags",
         nargs="+",
         required=True,
-        help="A list of tags that models can have." 
-            " The list of tags has to be provided as space separated values."
-            " eg. --tags foo bar"
-
+        help="List of valid tags",
+    )
+    parser.add_argument(
+        "--exclude",
+        default="",
+        help="Exclude pattern for files",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest()
 
-    start_time = time.time()
+    paths = get_missing_file_paths(
+        [],
+        manifest,
+        extensions=[".sql", ".yml", ".yaml"],
+        exclude_pattern=args.exclude,
+    )
 
     status_code = validate_tags(
-        paths=args.filenames,
+        paths=paths,
         manifest=manifest,
         tags=args.tags,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
-    )
-
-    end_time = time.time()
-    
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has tests by name",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
     )
 
     return status_code
