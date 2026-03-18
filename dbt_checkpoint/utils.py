@@ -692,18 +692,8 @@ class ParseJson(argparse.Action):
         setattr(namespace, self.dest, result)
 
 
-def add_related_sqls(
-    yml_path: str,
-    nodes: Dict[Any, Any],
-    paths_with_missing: Set[str],
-    include_ephemeral: bool = False,
-) -> None:
-    yml_path_class = Path(yml_path)
-    yml_path_parts = list(yml_path_class.parts)
-    # Remove the first 'project' component
-    yml_path_parts.pop(0)
-    dbt_patch_path = "/".join(yml_path_parts)
-
+def add_related_sqls(yml_path: str, nodes: Dict[Any, Any],
+    paths_with_missing: Set[str], include_ephemeral: bool=False) ->None:
     for key, node in nodes.items():
         if (
             not include_ephemeral
@@ -711,8 +701,15 @@ def add_related_sqls(
         ):
             continue
 
-        if node.get("patch_path") and dbt_patch_path in node.get("patch_path"):
-            if ".sql" in node.get("original_file_path", "").lower():
+        patch_path = node.get("patch_path", None)
+        if patch_path:
+            # Original patch_path has 'project\\path\to\yml.yml'
+            # Remove `project_name\\` from patch_path
+            patch_path = Path(patch_path)
+            clean_patch_path = patch_path.relative_to(
+                *patch_path.parts[:1]
+            ).as_posix()
+            if clean_patch_path == yml_path:
                 for related_sql_file in _discover_sql_files(node):
                     sql_as_string = related_sql_file.as_posix()
                     if "target/" not in sql_as_string.lower():
