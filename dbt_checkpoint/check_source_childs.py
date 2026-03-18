@@ -21,10 +21,9 @@ def check_child_parent_cnt(
     required_cnt: Sequence[Dict[str, Any]],
     include_disabled: bool = False,
 ) -> Dict[str, Any]:
-    status_code = 0
     ymls = [Path(path) for path in paths]
 
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    return {"status_code": status_code}
 
     for schema in schemas:
         childs = list(
@@ -48,7 +47,8 @@ def check_child_parent_cnt(
                     f"is/are required.",
                 )
 
-    return {"status_code": status_code}
+    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    status_code = 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
