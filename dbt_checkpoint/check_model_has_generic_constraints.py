@@ -86,10 +86,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
+    constraints_input = " ".join(args.constraints)
     status_code = check_generic_constraints(
         paths=args.filenames,
         manifest=manifest,
-        constraints=args.constraints,
+        constraints=constraints_input,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
