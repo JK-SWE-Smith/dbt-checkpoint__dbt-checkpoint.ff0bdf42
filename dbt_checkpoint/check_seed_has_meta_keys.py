@@ -16,21 +16,44 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_meta_key(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-) -> Dict[str, Any]:
+def has_meta_key(paths: Sequence[str], manifest: Dict[str, Any], meta_keys:
+    Sequence[str], allow_extra_keys: bool) ->Dict[str, Any]:
+    """Check if seed files have required meta keys."""
     status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    meta_set = set(meta_keys)
-    # if user added schema but did not rerun
-    seeds = get_seeds(manifest, ymls)
+    errors = []
 
-    for seed in seeds:
-        status_code = validate_meta_keys(seed, meta_keys, meta_set, allow_extra_keys)
-    return {"status_code": status_code}
+    # Get all seed nodes from the manifest
+    seeds = get_seeds(manifest)
+
+    # Get filenames from paths
+    filenames = get_filenames(paths)
+
+    # Filter seeds to only include those in the given paths
+    filtered_seeds = [
+        seed for seed in seeds
+        if seed.get("filename") in filenames
+    ]
+
+    # Check each seed for required meta keys
+    for seed in filtered_seeds:
+        seed_name = seed.get("name", "unknown")
+        meta = seed.get("meta", {})
+
+        # Validate meta keys
+        is_valid, error_msg = validate_meta_keys(
+            meta_keys=meta_keys,
+            allow_extra_keys=allow_extra_keys,
+            meta=meta,
+        )
+
+        if not is_valid:
+            status_code = 1
+            errors.append(f"{seed_name}: {error_msg}")
+
+    return {
+        "status_code": status_code,
+        "errors": errors,
+    }
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:  # pragma: no cover
