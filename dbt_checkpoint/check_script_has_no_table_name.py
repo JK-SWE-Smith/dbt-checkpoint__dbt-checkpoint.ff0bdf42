@@ -31,7 +31,6 @@ def prev_cur_next_iter(
 ) -> Generator[Tuple[Optional[str], str, Optional[str]], None, None]:
     sql_iter = iter(sql)
     prev = None
-    cur = next(sql_iter).lower()
     try:
         while True:
             nxt = next(sql_iter).lower()  # pragma: no mutate
