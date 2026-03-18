@@ -25,9 +25,6 @@ def check_child_parent_cnt(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
     for model in models:
         childs = list(
             get_parent_childs(
