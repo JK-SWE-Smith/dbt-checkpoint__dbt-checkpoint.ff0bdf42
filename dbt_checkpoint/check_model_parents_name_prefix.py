@@ -53,7 +53,6 @@ def check_parents_model_name_prefix(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     white_black = parser.add_mutually_exclusive_group()
