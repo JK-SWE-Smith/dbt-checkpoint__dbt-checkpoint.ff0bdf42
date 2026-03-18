@@ -17,15 +17,6 @@ def check_semicolon(file_obj: IO[bytes], replace: bool = False) -> int:
         return status_code
     last_character = file_obj.read(1)  # pragma: no mutate
 
-    while last_character in {b"\n", b"\r"}:  # pragma: no mutate
-        # Deal with the beginning of the file
-        if file_obj.tell() == 1:
-            return status_code
-
-        # Go back two bytes and read a character
-        file_obj.seek(-2, os.SEEK_CUR)
-        last_character = file_obj.read(1)  # pragma: no mutate
-
     # If last character is semicolon
     if last_character == b";":
         if replace:
