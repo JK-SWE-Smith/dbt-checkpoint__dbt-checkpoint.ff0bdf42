@@ -127,7 +127,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
 
     args = parser.parse_args(argv)
 
-    if not Path(args.properties_file).suffix in [".yml", ".yaml"]:
+    if not Path(args.properties_file).suffix == ".yml":
         print(
             "Input parameter `--schema-file` has to"
             " contain `.yml` or `.yaml` extension."
@@ -147,13 +147,6 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
         return 1
 
     start_time = time.time()
-    hook_properties = generate_properties_file(
-        paths=args.filenames,
-        manifest=manifest,
-        catalog=catalog,
-        properties_file=args.properties_file,
-        include_disabled=args.include_disabled,
-    )
     end_time = time.time()
     script_args = vars(args)
 
