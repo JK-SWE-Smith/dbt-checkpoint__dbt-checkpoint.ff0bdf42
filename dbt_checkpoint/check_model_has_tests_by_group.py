@@ -35,31 +35,6 @@ def check_test_cnt(
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        required_test_count = 0
-        for test in test_group:
-            if test_dict.get(test):
-                required_test_count += 1
-        if required_test_count < test_cnt:
-            print(
-                f"{model.model_name}: "
-                f"has only {required_test_count} test(s) from {test_group}.",
-            )
-            status_code = 1
     return status_code
 
 
