@@ -510,6 +510,7 @@ def add_manifest_args(parser: argparse.ArgumentParser) -> None:
         "--manifest",
         type=str,
         default=DEFAULT_MANIFEST_PATH,
+        required=True,
         help="""Location of manifest.json file. Usually target/manifest.json.
         This file contains a full representation of dbt project.
         """,
