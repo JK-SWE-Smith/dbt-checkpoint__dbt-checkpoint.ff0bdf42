@@ -75,7 +75,7 @@ def check_column_name_contract(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_catalog_args(parser)
@@ -84,58 +84,53 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         "--pattern",
         type=str,
         required=True,
-        help="Regex pattern to match column names.",
+        help="Regex pattern to match column names",
     )
     parser.add_argument(
         "--dtypes",
         nargs="+",
         required=True,
-        help="Expected data types for the matching columns.",
+        help="Data types that should follow the naming pattern",
+    )
+    parser.add_argument(
+        "--exclude-pattern",
+        type=str,
+        default=None,
+        help="Regex pattern to exclude files",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
+    catalog = get_dbt_catalog(args)
 
-    try:
-        catalog = get_dbt_catalog(args)
-    except JsonOpenError as e:
-        print(f"Unable to load catalog file ({e})")
-        return 1
-
-    start_time = time.time()
-    hook_properties = check_column_name_contract(
-        paths=args.filenames,
+    results = check_column_name_contract(
+        paths=args.paths,
         pattern=args.pattern,
         dtypes=args.dtypes,
         catalog=catalog,
         manifest=manifest,
-        exclude_pattern=args.exclude,
+        exclude_pattern=args.exclude_pattern,
         include_disabled=args.include_disabled,
     )
 
-    end_time = time.time()
+    with dbtCheckpointTracking() as tracking:
+        tracking.track(
+            event_name="check_column_name_contract",
+            manifest=args.manifest,
+            properties={
+                "status_code": results.get("status_code"),
+                "pattern": args.pattern,
+                "dtypes": args.dtypes,
+            },
+        )
 
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check column name abides to contract.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    return results.get("status_code")
 
 
 if __name__ == "__main__":
