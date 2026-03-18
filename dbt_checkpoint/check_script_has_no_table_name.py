@@ -152,7 +152,6 @@ def has_table_name(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     parser.add_argument(
@@ -170,8 +169,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Unable to load manifest file ({e})")
         return 1
 
-    script_args = vars(args)
-
     start_time = time.time()
     for filename in args.filenames:
         sql = Path(filename).read_text()
@@ -179,7 +176,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             sql, filename, args.ignore_dotless_table
         )
         if status_code_file:
-            result = "\n- ".join(list(tables))  # pragma: no mutate
             print(
                 f"{red(filename)}: "
                 f"does not use source() or ref() macros for tables:\n",
@@ -188,8 +184,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             status_code = status_code_file
 
     end_time = time.time()
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
