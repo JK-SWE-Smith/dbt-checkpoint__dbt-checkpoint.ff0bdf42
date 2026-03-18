@@ -18,14 +18,16 @@ from dbt_checkpoint.utils import (
 )
 
 
-def compare_columns(
-    catalog_columns: Dict[str, Any], model_columns: Dict[str, Any]
-) -> Tuple[Set[str], Set[str]]:
-    catalog_cols = {col.lower() for col in catalog_columns.keys()}
-    model_cols = {col.lower() for col in model_columns.keys()}
-    model_only = model_cols.difference(catalog_cols)
-    catalog_only = catalog_cols.difference(model_cols)
-    return model_only, catalog_only
+def compare_columns(catalog_columns: Dict[str, Any], model_columns: Dict[
+    str, Any]) -> Tuple[Set[str], Set[str]]:
+    """TODO: Implement this function"""
+    catalog_keys = set(catalog_columns.keys())
+    model_keys = set(model_columns.keys())
+
+    model_only = model_keys - catalog_keys
+    catalog_only = catalog_keys - model_keys
+
+    return (model_only, catalog_only)
 
 
 def check_model_columns(
@@ -89,47 +91,22 @@ def check_model_columns(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_catalog_args(parser)
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
+    catalog = get_dbt_catalog(args)
 
-    try:
-        catalog = get_dbt_catalog(args)
-    except JsonOpenError as e:
-        print(f"Unable to load catalog file ({e})")
-        return 1
-
-    start_time = time.time()
     status_code = check_model_columns(
         paths=args.filenames,
         manifest=manifest,
         catalog=catalog,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has all columns",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
     )
 
     return status_code
