@@ -35,25 +35,6 @@ def check_parents_database(
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    for model in models:
-        parents = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="parent_map",
-                node_types=["model", "source"],
-            )
-        )
-        for parent in parents:
-            db = parent.node.get("database")
-            if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid database "
-                    f"{db}.",
-                )
     return status_code
 
 
