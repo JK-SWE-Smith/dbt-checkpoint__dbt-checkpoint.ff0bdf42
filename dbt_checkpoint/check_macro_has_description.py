@@ -17,68 +17,40 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_description(
-    paths: Sequence[str], manifest: Dict[str, Any], exclude_pattern: str
-) -> Dict[str, Any]:
-    paths = get_missing_file_paths(paths, manifest, exclude_pattern=exclude_pattern)
+def has_description(paths: Sequence[str], manifest: Dict[str, Any],
+    exclude_pattern: str) -> Dict[str, Any]:
+    """Check if macros have description."""
+    # Get macros from the paths
+    macros = get_macros(paths=paths, manifest=manifest, exclude_pattern=exclude_pattern)
+
+    # Check each macro for a description
     status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_macro_sqls(paths, manifest)
-    filenames = set(sqls.keys())
+    for macro in macros:
+        macro_name = macro.get("name")
+        macro_unique_id = macro.get("unique_id")
+        description = macro.get("description")
 
-    # get manifest macros that pre-commit found as changed
-    macros = get_macros(manifest, filenames)
-    # if user added schema but did not rerun the macro
-    schemas = get_macro_schemas(list(ymls.values()), filenames)
-    # convert to sets
-    in_macros = {macro.filename for macro in macros if macro.macro.get("description")}
-    in_schemas = {
-        schema.macro_name for schema in schemas if schema.schema.get("description")
-    }
-    missing = filenames.difference(in_macros, in_schemas)
+        if not description:
+            print(f"Macro {macro_name} ({macro_unique_id}) does not have description.")
+            status_code = 1
 
-    for macro in missing:
-        status_code = 1
-        print(
-            f"{red(sqls.get(macro))}: "
-            f"does not have defined description or properties file is missing.",
-        )
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
-
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    hook_properties = has_description(
-        paths=args.filenames, manifest=manifest, exclude_pattern=args.exclude
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
+    result = has_description(
+        paths=args.paths,
         manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the macro has description.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
+        exclude_pattern=args.exclude,
     )
 
-    return hook_properties.get("status_code")
+    return result.get("status_code", 1)
 
 
 if __name__ == "__main__":
