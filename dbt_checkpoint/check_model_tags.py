@@ -87,7 +87,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     opt_args.add_argument(
         "--has-any-tags",
         action="store_true",
-        required=False,
+        required=True,
         help="True/False check if the model has at least one valid tag",
     )
 
