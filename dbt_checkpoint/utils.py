@@ -827,10 +827,6 @@ def get_dbt_catalog(args):  # type: ignore
     config_project_dir = dbt_checkpoint_config.get("dbt-project-dir")
     if catalog_path != DEFAULT_CATALOG_PATH:
         return get_json(catalog_path)
-    elif config_project_dir:
-        return get_json(f"{config_project_dir}/target/catalog.json")
-    else:
-        return get_json(catalog_path)
 
 
 def validate_meta_keys(
