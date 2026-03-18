@@ -23,13 +23,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
 
-    for filename in args.filenames:
-        with open(filename, "rb+") as file_obj:
-            status_code_file = check_semicolon(file_obj, replace=True)
-            if status_code_file:
-                print(f"Replacing semicolon in {filename}.")
-                status_code = status_code_file
-
     end_time = time.time()
     script_args = vars(args)
 
