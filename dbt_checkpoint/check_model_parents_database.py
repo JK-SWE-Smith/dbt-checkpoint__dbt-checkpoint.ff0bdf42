@@ -23,18 +23,6 @@ def check_parents_database(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, [".sql"], exclude_pattern=exclude_pattern
-    )
-
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    blacklist = blacklist or []
-    whitelist = whitelist or []
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
         parents = list(
@@ -55,6 +43,18 @@ def check_parents_database(
                     f"{db}.",
                 )
     return status_code
+    sqls = get_filenames(paths, [".sql"])
+
+    # get manifest nodes that pre-commit found as changed
+    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    blacklist = blacklist or []
+    paths = get_missing_file_paths(
+        paths, manifest, [".sql"], exclude_pattern=exclude_pattern
+    )
+
+    status_code = 0
+    whitelist = whitelist or []
+    filenames = set(sqls.keys())
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
