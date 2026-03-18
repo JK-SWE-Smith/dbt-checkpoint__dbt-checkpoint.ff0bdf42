@@ -15,18 +15,29 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_meta_key(
-    paths: Sequence[str], meta_keys: Sequence[str], allow_extra_keys: bool
-) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
-    meta_set = set(meta_keys)  # pragma: no mutate
-    exposures = get_exposures(ymls)
+def has_meta_key(paths: Sequence[str], meta_keys: Sequence[str],
+    allow_extra_keys: bool) -> Dict[str, Any]:
+    """TODO: Implement this function"""
+    try:
+        manifest = get_dbt_manifest()
+    except JsonOpenError:
+        return {"status_code": 1}
+
+    exposures = get_exposures(manifest)
+
+    # If paths are provided, filter exposures to only include those in paths
+    if paths:
+        exposures = [
+            e for e in exposures
+            if e.get("name") in paths or e.get("resource_id") in paths
+        ]
+
     for exposure in exposures:
-        status_code = validate_meta_keys(
-            exposure, meta_keys, meta_set, allow_extra_keys
-        )
-    return {"status_code": status_code}
+        meta = exposure.get("meta", {})
+        if not validate_meta_keys(meta, meta_keys, allow_extra_keys):
+            return {"status_code": 1}
+
+    return {"status_code": 0}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:  # pragma: no cover
