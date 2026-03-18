@@ -37,7 +37,6 @@ def check_test_cnt(
                 node_types=["test"],
             )
         )
-        source_test_cnt = len(tests)
         if source_test_cnt < test_cnt:
             status_code = 1
             print(
