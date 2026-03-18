@@ -49,15 +49,6 @@ def validate_tags(
                 )
 
         elif has_all_tags:
-            # check if model has all tags in the provided tags list
-            if not all(valid_tag in model_tags for valid_tag in valid_tags):
-                status_code = 1
-                print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"does not have all required tags: {valid_tags}",
-                )
-
-        else:
             # check if model has any tags that are not in the valid list
             if not model_tags.issubset(valid_tags):
                 status_code = 1
@@ -66,6 +57,14 @@ def validate_tags(
                 print(
                     f"{model.node.get('original_file_path', model.filename)}: "
                     f"has invalid tags:\n- {result}",
+                )
+        else:
+            # check if model has all tags in the provided tags list
+            if not all(valid_tag in model_tags for valid_tag in valid_tags):
+                status_code = 1
+                print(
+                    f"{model.node.get('original_file_path', model.filename)}: "
+                    f"does not have all required tags: {valid_tags}",
                 )
 
     return status_code
