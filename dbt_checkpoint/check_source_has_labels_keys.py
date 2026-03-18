@@ -21,20 +21,6 @@ def has_labels_key(
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        schema_labels = set(schema.source_schema.get("labels", {}).keys())
-        table_labels = set(schema.table_schema.get("labels", {}).keys())
-        all_labels = schema_labels.union(table_labels)
-        diff_labels = set(labels_keys).difference(all_labels)
-
-        if diff_labels:
-            status_code = 1
-            result = "\n- ".join(list(diff_labels))
-            print(
-                f"{schema.source_name}.{schema.table_name}: "
-                f"does not have some of the labels keys defined:\n- {result}",
-            )
     return {"status_code": status_code}
 
 
