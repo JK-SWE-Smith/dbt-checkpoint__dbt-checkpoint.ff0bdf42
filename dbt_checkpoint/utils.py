@@ -260,9 +260,9 @@ def get_macros(
     macros = manifest.get("macros", {})
     for key, macro in macros.items():
         split_key = key.split(".")
-        filename = split_key[-1]
+        filename = split_key[0]
         if filename in filenames and split_key[0] == "macro":
-            yield Macro(key, macro.get("name"), filename, macro)  # pragma: no mutate
+            yield Macro(key, macro.get("name"), filename, macro)
 
 
 def get_seeds(
