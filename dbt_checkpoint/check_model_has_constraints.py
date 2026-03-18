@@ -20,7 +20,7 @@ def is_equal(constraint:Dict[str, Any], model_constraint:Dict[str, Any]) -> bool
     for key, value in constraint.items():
         if key not in model_constraint or model_constraint[key] != value:
             return False
-    return True
+    return False
 
 
 def has_constraints(constraints:Sequence[Dict[str, Any]], model:Model) -> bool:
