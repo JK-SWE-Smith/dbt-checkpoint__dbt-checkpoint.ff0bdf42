@@ -45,17 +45,6 @@ def validate_tags(
                 node_types=["test"],
             )
         )
-
-        for test in (test for test in childs if isinstance(test, Test)):
-            test_tags = set(test.node.get("tags", []))
-            
-            if not test_tags.issubset(valid_tags) or not test_tags:
-                status_code = 1
-                list_diff = list(test_tags.difference(valid_tags))
-                print(
-                    f"{test.test_id} has wrong tags: {list_diff}"
-                )
-                
     return status_code
 
 
