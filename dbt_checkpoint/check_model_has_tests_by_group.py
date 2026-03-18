@@ -33,7 +33,6 @@ def check_test_cnt(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
@@ -54,7 +53,7 @@ def check_test_cnt(
         for test in test_group:
             if test_dict.get(test):
                 required_test_count += 1
-        if required_test_count < test_cnt:
+        if required_test_count <= test_cnt:
             print(
                 f"{model.model_name}: "
                 f"has only {required_test_count} test(s) from {test_group}.",
@@ -63,53 +62,50 @@ def check_test_cnt(
     return status_code
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
     parser.add_argument(
-        "--tests",
-        nargs="+",
-        required=True,
-        help="List of acceptable tests.",
+        "--paths",
+        default=".",
+        help="Paths to the dbt models",
     )
     parser.add_argument(
-        "--test-cnt",
+        "--exclude",
+        default="",
+        help="Exclude pattern for files",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled models",
+    )
+    parser.add_argument(
+        "--test-names",
+        help="Comma separated list of test names to check for",
+    )
+    parser.add_argument(
+        "--test-count",
         type=int,
         default=1,
-        help="Minimum number of tests required.",
+        help="Minimum number of tests required",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    # Test the test names and test count.
+    test_names = args.test_names.split(",") if args.test_names else []
+    test_group = {name: 1 for name in test_names}
 
-    start_time = time.time()
+    manifest = get_dbt_manifest()
+
     status_code = check_test_cnt(
-        paths=args.filenames,
+        paths=args.paths.split(",") if "," in args.paths else [args.paths],
         manifest=manifest,
-        test_group=args.tests,
-        test_cnt=args.test_cnt,
+        test_group=test_group,
+        test_cnt=args.test_count,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check model has tests by group",
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
     )
 
     return status_code
