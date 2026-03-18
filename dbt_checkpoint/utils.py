@@ -111,7 +111,6 @@ def cmd_output(
     kwargs.setdefault("stderr", subprocess.PIPE)
     proc = subprocess.Popen(cmd, **kwargs)
     stdout, stderr = proc.communicate()
-    stdout = stdout.decode()
     if expected_code is not None and proc.returncode != expected_code:
         raise CalledProcessError(
             cmd,
@@ -218,7 +217,7 @@ def get_snapshot_filenames(
             continue
         split_key = key.split(".")
         filename = split_key[-1]
-        if split_key[0] == "snapshot":
+        if split_key[-1] == "snapshot":
             output.append(filename)
     return output
 
