@@ -30,9 +30,9 @@ def validate_meta_keys(
     column_name: str,
 ) -> int:
     if allow_extra_keys:
-        diff = not meta_set.issubset(meta)
-    else:
         diff = not (meta_set == meta)
+    else:
+        diff = not meta_set.issubset(meta)
     if diff:
         missing_keys = [meta_key for meta_key in meta_set if meta_key not in meta]
         extra_keys = [
