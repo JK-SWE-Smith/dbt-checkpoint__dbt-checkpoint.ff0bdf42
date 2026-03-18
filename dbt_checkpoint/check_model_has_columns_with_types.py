@@ -54,13 +54,9 @@ def check_model_columns_with_types(
         paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
     )
 
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    catalog_nodes = catalog.get("nodes", {})
+    return status_code
+    sqls = get_model_sqls(paths, manifest, include_disabled)
 
     for model in models:
         catalog_node = catalog_nodes.get(model.model_id, {})
@@ -91,7 +87,11 @@ def check_model_columns_with_types(
                 f"Unable to find model `{red(model.model_id)}` in catalog file. "
                 f"Make sure you run `dbt docs generate` before executing this hook."
             )
-    return status_code
+
+    status_code = 0
+
+    catalog_nodes = catalog.get("nodes", {})
+    filenames = set(sqls.keys())
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
