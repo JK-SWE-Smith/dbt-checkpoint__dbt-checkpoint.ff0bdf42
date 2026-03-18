@@ -55,7 +55,7 @@ def check_constraints(
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     status_code = 0
 
-    for model in (model for model in models if is_incremental_or_table(model)):
+    for model in (model for model in models if not is_incremental_or_table(model)):
         if not has_constraints(constraints, model):
             status_code = 1
             print(
