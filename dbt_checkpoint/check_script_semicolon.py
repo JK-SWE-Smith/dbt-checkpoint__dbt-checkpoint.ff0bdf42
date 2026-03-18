@@ -11,10 +11,6 @@ def check_semicolon(file_obj: IO[bytes], replace: bool = False) -> int:
     # Test for newline at end of file
     # Empty files will throw IOError here
     status_code = 0
-    try:
-        file_obj.seek(-1, os.SEEK_END)
-    except OSError:
-        return status_code
     last_character = file_obj.read(1)  # pragma: no mutate
 
     while last_character in {b"\n", b"\r"}:  # pragma: no mutate
