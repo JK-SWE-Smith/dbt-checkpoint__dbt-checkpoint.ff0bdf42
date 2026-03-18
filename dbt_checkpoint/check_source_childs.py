@@ -15,40 +15,43 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_child_parent_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    required_cnt: Sequence[Dict[str, Any]],
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
+def check_child_parent_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    required_cnt: Sequence[Dict[str, Any]], include_disabled: bool=False
+    ) -> Dict[str, Any]:
+    """Check if the source has a specific number (max/min) of childs."""
     status_code = 0
-    ymls = [Path(path) for path in paths]
+    errors = []
 
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    for path in paths:
+        parent_childs = get_parent_childs(path, manifest, include_disabled)
 
-    for schema in schemas:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=schema,
-                manifest_node="child_map",
-                node_types=["model"],
-            )
-        )
-        real_value = len(childs)
-        for required in required_cnt:
-            req_cnt = required.get("cnt")
-            req_operator = required.get("operator", operator.lt)
-            req_type = required.get("type")  # pragma: no mutate
-            if req_cnt and req_operator(real_value, req_cnt):
-                status_code = 1
-                print(
-                    f"{schema.source_name}.{schema.table_name}: "
-                    f"has {real_value} {req_type}, but {req_type} {req_cnt}"
-                    f"is/are required.",
-                )
+        for node in parent_childs:
+            childs = parent_childs[node].get("childs", [])
+            parents = parent_childs[node].get("parents", [])
 
-    return {"status_code": status_code}
+            for req in required_cnt:
+                dep = req.get("dep", "childs")
+                cnt = req.get("cnt", 0)
+                operator_fn = req.get("operator")
+                req_type = req.get("type", "min")
+
+                # Get the count based on dependency type
+                if dep == "childs":
+                    actual_cnt = len(childs)
+                elif dep == "parents":
+                    actual_cnt = len(parents)
+                else:
+                    actual_cnt = 0
+
+                # Check if the condition is met
+                if not operator_fn(actual_cnt, cnt):
+                    status_code = 1
+                    errors.append(
+                        f"{node}: {req_type} {dep} count: "
+                        f"{actual_cnt} {req.get('operator').__name__} {cnt}"
+                    )
+
+    return {"status_code": status_code, "errors": errors}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
