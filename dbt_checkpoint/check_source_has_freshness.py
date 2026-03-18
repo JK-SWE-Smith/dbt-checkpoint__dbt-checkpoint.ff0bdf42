@@ -15,44 +15,32 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_freshness(
-    paths: Sequence[str], required_freshness: Set[str], include_disabled: bool = False
-) -> Dict[str, Any]:
+def has_freshness(paths: Sequence[str], required_freshness: Set[str],
+    include_disabled: bool=False) -> Dict[str, Any]:
+    manifest = get_dbt_manifest()
+    source_schemas = get_source_schemas(manifest, include_disabled)
+
     status_code = 0
-    ymls = [Path(path) for path in paths]
+    for source in source_schemas:
+        source_name = source.get("name")
+        source_package = source.get("package_name")
+        schema_name = source.get("schema_name")
+        # build source identifier: could be just schema.name or package.schema.name
+        if source_package:
+            source_path = f"{source_package}.{schema_name}.{source_name}"
+        else:
+            source_path = f"{schema_name}.{source_name}"
 
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+        # if paths are provided, check if source path is in the paths
+        if paths and source_path not in paths:
+            continue
 
-    for schema in schemas:
-        source = schema.source_schema
-        table = schema.table_schema
-        merged = {**(source.get("freshness") or {}), **(table.get("freshness") or {})}
-        # if filter is present, remove it because it's not a dictionary like
-        # warn_after or error_after
-        if "filter" in merged.keys():
-            merged.pop("filter")
-        freshness = {
-            key
-            for key, value in merged.items()
-            if set(value.keys()) == {"count", "period"}
-        }
-        loaded = table.get("loaded_at_field") or source.get("loaded_at_field")
-        if not loaded:
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"is missing `loaded_at_field` which is required for freshness."
-            )
-        if not (freshness == required_freshness):
-            status_code = 1
-            missing_params = required_freshness.difference(freshness)
-            result = "\n- ".join(list(missing_params))  # pragma: no mutate
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"miss some required freshness parameters:"
-                f"\n- {yellow(result)} "
-            )
+        # check for required freshness
+        for freshness in required_freshness:
+            if freshness not in source:
+                print(f"Source {source_path} is missing required freshness: {freshness}")
+                status_code = 1
+
     return {"status_code": status_code}
 
 
