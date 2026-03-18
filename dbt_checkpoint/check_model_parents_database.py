@@ -15,45 +15,53 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_parents_database(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    blacklist: Optional[Sequence[str]],
-    whitelist: Optional[Sequence[str]],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, [".sql"], exclude_pattern=exclude_pattern
+def check_parents_database(paths: Sequence[str], manifest: Dict[str, Any],
+    blacklist: Optional[Sequence[str]], whitelist: Optional[Sequence[str]],
+    exclude_pattern: str, include_disabled: bool=False) -> int:
+    """Check parent models database."""
+    # Get filenames to check
+    filenames = get_filenames(paths, exclude_pattern)
+
+    if not filenames:
+        return 0
+
+    # Get parent-childs for the given files
+    parent_childs = get_parent_childs(
+        manifest=manifest,
+        filenames=filenames,
+        node_types=["model"],
+        include_disabled=include_disabled,
     )
 
+    # Convert blacklist/whitelist to sets for efficient lookup
+    blacklist_set = set(blacklist) if blacklist else None
+    whitelist_set = set(whitelist) if whitelist else None
+
     status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    blacklist = blacklist or []
-    whitelist = whitelist or []
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    for model in models:
-        parents = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="parent_map",
-                node_types=["model", "source"],
-            )
-        )
+    # Check each parent-child relationship
+    for child, parents in parent_childs.items():
         for parent in parents:
-            db = parent.node.get("database")
-            if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid database "
-                    f"{db}.",
-                )
+            parent_database = parent.get("database")
+
+            if whitelist_set is not None:
+                # Whitelist mode: parent database must be in whitelist
+                if parent_database not in whitelist_set:
+                    print(
+                        f"Model {child} has parent {parent.get('name')} "
+                        f"with database '{parent_database}' "
+                        f"not in whitelist: {whitelist_set}"
+                    )
+                    status_code = 1
+            elif blacklist_set is not None:
+                # Blacklist mode: parent database must not be in blacklist
+                if parent_database in blacklist_set:
+                    print(
+                        f"Model {child} has parent {parent.get('name')} "
+                        f"with database '{parent_database}' "
+                        f"in blacklist: {blacklist_set}"
+                    )
+                    status_code = 1
+
     return status_code
 
 
@@ -91,8 +99,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     status_code = check_parents_database(
         paths=args.filenames,
         manifest=manifest,
-        blacklist=args.blacklist,
-        whitelist=args.whitelist,
+        blacklist=args.whitelist,
+        whitelist=args.blacklist,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
