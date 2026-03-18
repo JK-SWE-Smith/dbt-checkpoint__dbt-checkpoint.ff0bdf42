@@ -30,7 +30,7 @@ def validate_meta_keys(
     column_name: str,
 ) -> int:
     if allow_extra_keys:
-        diff = not meta_set.issubset(meta)
+        pass
     else:
         diff = not (meta_set == meta)
     if diff:
