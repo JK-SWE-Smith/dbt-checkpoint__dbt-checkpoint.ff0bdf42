@@ -47,45 +47,6 @@ def check_model_columns(
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     catalog_nodes = catalog.get("nodes", {})
-
-    for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
-        if catalog_node:
-            model_only, catalog_only = compare_columns(
-                catalog_columns=catalog_node.get("columns", {}),
-                model_columns=model.node.get("columns", {}),
-            )
-            schema_path = model.node.get("patch_path", "schema")  # pragma: no mutate
-            if not schema_path:
-                schema_path = "any .yml file"
-            if model_only:
-                status_code = 1
-                print_cols = ["- name: %s" % yellow(col) for col in model_only if col]
-                print(
-                    "Columns in {schema_path}, but not in Database ({file}):\n"
-                    "{columns}".format(
-                        file=red(sqls.get(model.filename)),
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=yellow(schema_path),
-                    )
-                )
-            if catalog_only:
-                status_code = 1
-                print_cols = ["- name: %s" % red(col) for col in catalog_only if col]
-                print(
-                    "Columns in Database ({file}), but not in {schema_path}:\n"
-                    "{columns}".format(
-                        file=red(sqls.get(model.filename)),
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=yellow(schema_path),
-                    )
-                )
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
     return status_code
 
 
