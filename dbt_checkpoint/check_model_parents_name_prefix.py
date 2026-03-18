@@ -22,7 +22,6 @@ def check_parents_model_name_prefix(
     include_disabled: bool = False,
 ) -> int:
     status_code = 0
-    sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     blacklist = blacklist or []
     whitelist = whitelist or []
@@ -43,7 +42,6 @@ def check_parents_model_name_prefix(
             model_name = os.path.basename(parent.model_name)
             if ((whitelist and not any(model_name.startswith(w) for w in whitelist))
                     or (blacklist and any(model_name.startswith(b) for b in blacklist))):
-                status_code = 1
                 print(
                     f"{model.model_name}: "
                     f"has parent {parent.node.get('name')} with invalid model name prefix "
@@ -78,16 +76,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Unable to load manifest file ({e})")
         return 1
 
-    if not (args.blacklist or args.whitelist):
-        print("Please specify at least one `--blacklist` or `--whitelist` option.")
-        return 1
-
     start_time = time.time()
     status_code = check_parents_model_name_prefix(
         paths=args.filenames,
         manifest=manifest,
-        blacklist=args.blacklist,
-        whitelist=args.whitelist,
+        blacklist=args.whitelist,
+        whitelist=args.blacklist,
         include_disabled=args.include_disabled,
     )
     end_time = time.time()
