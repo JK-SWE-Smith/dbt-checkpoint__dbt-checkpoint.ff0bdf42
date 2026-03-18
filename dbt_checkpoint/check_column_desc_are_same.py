@@ -55,20 +55,33 @@ def get_grouped(
     return grouped
 
 
-def check_column_desc(
-    paths: Sequence[str], ignore: Optional[Sequence[str]]
-) -> Dict[str, Any]:
-    status_code = 0
+def check_column_desc(paths: Sequence[str], ignore: Optional[Sequence[str]]) -> Dict[str, Any]:
     grouped = get_grouped(paths, ignore)
 
-    for name, groups in grouped:
-        group_cnt = Counter([group.description for group in groups])
-        if len(group_cnt.keys()) > 1:
+    status_code = 0
+    errors = []
+
+    for column_name, columns in grouped:
+        columns_list = list(columns)
+
+        # Get all unique descriptions (excluding None/empty)
+        descriptions = {}
+        for col in columns_list:
+            if col.description:
+                if col.description not in descriptions:
+                    descriptions[col.description] = []
+                descriptions[col.description].append(col.file)
+
+        # If there's more than one unique description, that's an error
+        if len(descriptions) > 1:
             status_code = 1
-            print(f"{red(name)}: has different descriptions:")
-            for desc, cnt in group_cnt.items():
-                print(f"  - {yellow(cnt)}: {yellow(desc)}")
-    return {"status_code": status_code}
+            for desc, files in descriptions.items():
+                files_str = ", ".join(str(f) for f in files)
+                errors.append(
+                    f"Column '{column_name}' has description '{desc}' in {files_str}"
+                )
+
+    return {"status_code": status_code, "errors": errors}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
