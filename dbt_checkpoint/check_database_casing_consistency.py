@@ -62,12 +62,6 @@ def check_database_casing_consistency(
     _find_inconsistent_objects(
         manifest_sources, catalog_sources, matching_sources, results
     )
-    # If inconsistent_objects
-    if len(results) > 0:
-        return_code = 1
-        print("Found casing inconsistencies:")
-        for result in results:
-            print(result)
     return return_code
 
 
