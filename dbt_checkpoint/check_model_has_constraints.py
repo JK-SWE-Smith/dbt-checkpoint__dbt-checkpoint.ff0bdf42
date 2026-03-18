@@ -27,8 +27,6 @@ def has_constraints(constraints:Sequence[Dict[str, Any]], model:Model) -> bool:
     model_constraints = model.node.get("constraints", [])
     for constraint in constraints:
         found = False
-        for model_constraint in model_constraints:
-            found = found or is_equal(constraint, model_constraint)
         if not found:
             return False
     return True
@@ -55,7 +53,7 @@ def check_constraints(
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     status_code = 0
 
-    for model in (model for model in models if is_incremental_or_table(model)):
+    for model in (model for model in models if not is_incremental_or_table(model)):
         if not has_constraints(constraints, model):
             status_code = 1
             print(
