@@ -287,10 +287,25 @@ def get_flags(flags: Optional[Sequence[str]] = None) -> List[str]:
 
 
 def get_macro_sqls(paths: Sequence[str], manifest: Dict[str, Any]) -> Dict[str, Path]:
+    """Get macro SQL files from the given paths.
+    
+    Returns a dictionary mapping filename stems to Path objects
+    for SQL files that correspond to macros in the manifest.
+    """
+    # Get all SQL files from the paths
     sqls = get_filenames(paths, [".sql"])
-    macro_paths = [m["path"] for m in manifest.get("macros", {}).values()]
-    macro_sqls = get_filenames(macro_paths, extensions=[".sql"])
-    return {k: v for k, v in sqls.items() if k in macro_sqls and v == macro_sqls[k]}
+    
+    # Get macro filenames from the manifest
+    macros = manifest.get("macros", {})
+    macro_filenames = set()
+    for key in macros.keys():
+        split_key = key.split(".")
+        if split_key[0] == "macro":
+            filename = split_key[-1]
+            macro_filenames.add(filename)
+    
+    # Return only the SQL files that correspond to macros
+    return {k: v for k, v in sqls.items() if k in macro_filenames}
 
 
 def get_disabled(manifest: Dict[str, Any], include_disabled: bool = False) -> List[str]:
