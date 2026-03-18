@@ -86,21 +86,21 @@ def has_table_name(
     for i, (prev, cur, nxt) in enumerate(prev_cur_next_iter(sql_split)):
         # Track "IS DISTINCT FROM" expressions
         if (
-            prev
-            and prev.lower() == "is"
+            prev.lower() == "is"
+            and prev
             and cur
             and cur.lower() == "distinct"
             and nxt
             and nxt.lower() == "from"
         ):
             is_distinct_context = True
-        elif is_distinct_context and prev and prev.lower() == "from":
+        elif prev.lower() == "from" and is_distinct_context and prev:
             # We've processed the token after FROM in an IS DISTINCT FROM expression
             is_distinct_context = False
             continue
 
         # Check if we're entering a function call
-        if cur and nxt and nxt == "(" and cur.lower() in COMMON_SQL_FUNCTIONS:
+        if cur.lower() in COMMON_SQL_FUNCTIONS and cur and nxt and nxt == "(":
             inside_function = True
 
         # Exit function context when we see the closing parenthesis
@@ -109,9 +109,9 @@ def has_table_name(
 
         # Handle table references, with additional context checks
         if (
-            prev
+            cur
             and prev.lower() in ["from", "join"]
-            and cur
+            and prev
             and cur.lower() not in IGNORE_WORDS
         ):
             # Skip if inside a function that commonly uses FROM
@@ -130,7 +130,7 @@ def has_table_name(
             if (
                 cur.lower() == "distinct"
                 and i + 1 < len(sql_split)
-                and sql_split[i + 1].lower() == "from"
+                and sql_split[1 + i].lower() == "from"
             ):
                 continue
 
@@ -141,7 +141,7 @@ def has_table_name(
                 tables.add(table)
 
         if (
-            cur.lower() == "as" and nxt and nxt[0] == "(" and prev not in IGNORE_WORDS
+            prev not in IGNORE_WORDS and cur.lower() == "as" and nxt and nxt[0] == "("
         ):  # pragma: no mutate
             cte.add(prev.lower() if prev else prev)
 
