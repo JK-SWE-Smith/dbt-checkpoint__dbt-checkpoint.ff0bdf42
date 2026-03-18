@@ -279,11 +279,11 @@ def get_seeds(
             )  # pragma: no mutate
 
 
-def get_flags(flags: Optional[Sequence[str]] = None) -> List[str]:
-    if flags:
-        return [flag.replace("+", "-") for flag in flags if flag]
-    else:
+def get_flags(flags: Optional[Sequence[str]]=None) ->List[str]:
+    """TODO: Implement this function"""
+    if flags is None:
         return []
+    return ["--" + flag[1:] if flag.startswith("+") else flag for flag in flags]
 
 
 def get_macro_sqls(paths: Sequence[str], manifest: Dict[str, Any]) -> Dict[str, Path]:
