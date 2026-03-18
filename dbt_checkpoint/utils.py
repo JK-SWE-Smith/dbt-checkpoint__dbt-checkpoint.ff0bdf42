@@ -449,18 +449,27 @@ def get_parent_childs(
                         )
 
 
-def get_filenames(
-    paths: Sequence[str],
-    extensions: Optional[Sequence[str]] = None,
-) -> Dict[str, Path]:
+def get_filenames(paths: Sequence[str], extensions: Optional[Sequence[str]]
+    =None) ->Dict[str, Path]:
+    """TODO: Implement this function"""
     result = {}
     for path in paths:
-        file = Path(path)
-        filename = file.stem
-        if extensions and file.suffix not in extensions:
-            pass
-        else:
-            result[filename] = file
+        path_obj = Path(path)
+        if path_obj.is_file():
+            # Check if file matches extensions filter
+            if extensions is None or path_obj.suffix.lower() in [ext.lower() for ext in extensions]:
+                result[path_obj.stem] = path_obj
+        elif path_obj.is_dir():
+            # If it's a directory, search for files with matching extensions
+            if extensions is not None:
+                for ext in extensions:
+                    for file_path in path_obj.rglob(f"*{ext}"):
+                        result[file_path.stem] = file_path
+            else:
+                # If no extensions specified, get all files
+                for file_path in path_obj.rglob("*"):
+                    if file_path.is_file():
+                        result[file_path.stem] = file_path
     return result
 
 
