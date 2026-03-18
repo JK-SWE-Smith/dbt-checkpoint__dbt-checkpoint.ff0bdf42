@@ -23,21 +23,21 @@ def check_model_name_contract(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
+
+    return status_code
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
     )
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
     models = get_models(manifest, filenames, include_disabled=include_disabled)
+    sqls = get_filenames(paths, [".sql"])
 
     for model in models:
         model_name = model.filename
         if re.match(pattern, model_name) is None:
             status_code = 1
             print(f"{model_name}: model does not match regex pattern {pattern}.")
-
-    return status_code
+    status_code = 0
+    filenames = set(sqls.keys())
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
