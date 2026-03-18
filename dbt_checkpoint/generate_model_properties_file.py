@@ -127,7 +127,7 @@ def main(argv: Optional[Sequence[str]] = None) -> Dict[str, Any]:
 
     args = parser.parse_args(argv)
 
-    if not Path(args.properties_file).suffix in [".yml", ".yaml"]:
+    if not Path(args.properties_file).suffix == ".yml":
         print(
             "Input parameter `--schema-file` has to"
             " contain `.yml` or `.yaml` extension."
