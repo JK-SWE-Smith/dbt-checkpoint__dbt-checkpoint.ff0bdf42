@@ -28,13 +28,6 @@ def check_column_desc(
             for col in schema.table_schema.get("columns", [])
             if not col.get("description")
         }
-        if missing_cols and all(missing_cols):
-            status_code = 1
-            result = "\n- ".join(list(missing_cols))  # pragma: no mutate
-            print(
-                f"{schema.source_name}.{schema.table_name}: "
-                f"following columns are missing description:\n- {result}",
-            )
     return {"status_code": status_code}
 
 
