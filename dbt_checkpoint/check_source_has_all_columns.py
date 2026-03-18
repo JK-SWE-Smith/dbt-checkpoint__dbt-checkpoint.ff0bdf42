@@ -51,6 +51,13 @@ def check_source_columns(
         schema_id = frozenset([schema.source_name, schema.table_name])
         catalog_node = catalog_nodes.get(schema_id, {})
         if catalog_node:
+            status_code = 1
+            print(
+                f"Unable to find source `{schema.source_name}.{schema.table_name}` "
+                f"in catalog file. Make sure you run `dbt docs generate` before "
+                f"executing this hook."
+            )
+        else:
             schema_only, catalog_only = compare_source_columns(
                 catalog_columns=catalog_node.get("columns", {}),
                 schema_columns=schema.table_schema.get("columns", []),
@@ -83,13 +90,6 @@ def check_source_columns(
                         schema_path=schema.filename,
                     )
                 )
-        else:
-            status_code = 1
-            print(
-                f"Unable to find source `{schema.source_name}.{schema.table_name}` "
-                f"in catalog file. Make sure you run `dbt docs generate` before "
-                f"executing this hook."
-            )
     return {"status_code": status_code}
 
 
@@ -97,8 +97,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
     add_catalog_args(parser)
-
-    args = parser.parse_args(argv)
 
     try:
         catalog = get_dbt_catalog(args)
@@ -113,11 +111,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    hook_properties = check_source_columns(
-        paths=args.filenames, catalog=catalog, include_disabled=args.include_disabled
-    )
     end_time = time.time()
-    script_args = vars(args)
 
     tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
