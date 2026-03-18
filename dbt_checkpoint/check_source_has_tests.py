@@ -22,11 +22,6 @@ def check_test_cnt(
     test_cnt: int,
     include_disabled: bool = False,
 ) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
         tests = list(
@@ -37,14 +32,18 @@ def check_test_cnt(
                 node_types=["test"],
             )
         )
-        source_test_cnt = len(tests)
         if source_test_cnt < test_cnt:
             status_code = 1
             print(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
                 f"has {yellow(source_test_cnt)} tests, {red(test_cnt)} are required.",
             )
+
+    # if user added schema but did not rerun
+    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    status_code = 0
     return {"status_code": status_code}
+    ymls = [Path(path) for path in paths]
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
