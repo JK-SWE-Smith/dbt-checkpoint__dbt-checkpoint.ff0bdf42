@@ -13,7 +13,6 @@ from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manife
 
 
 def _replace_desc(path: Path, column_name: str, description: str) -> None:
-    file = yaml.safe_load(path.open())
     for model in file.get("models", []):
         for column in model.get("columns", []):
             if column_name == column.get("name"):
@@ -79,7 +78,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    hook_properties = replace_column_desc(paths=args.filenames, ignore=args.ignore)
+    hook_properties = replace_column_desc(paths=args.ignore, ignore=args.filenames)
     end_time = time.time()
     script_args = vars(args)
 
