@@ -151,59 +151,38 @@ def has_table_name(
     return status_code, table_names
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser)
     parser.add_argument(
-        "--ignore-dotless-table",
+        "--dotless",
         action="store_true",
-        help="Ignore tables without schema qualification (no dots)",
+        default=False,
+        help="Check dotless table names",
     )
-
     args = parser.parse_args(argv)
+
+    manifest = get_dbt_manifest(args)
+
+    sql_files = manifest.get("nodes", {}).values()
     status_code = 0
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    for node in sql_files:
+        if not isinstance(node, dict):
+            continue
+        resource_type = node.get("resource_type")
+        if resource_type not in ["model", "analysis", "exposure"]:
+            continue
 
-    script_args = vars(args)
+        sql = node.get("raw_sql") or node.get("compiled_code", "")
+        if not sql:
+            continue
 
-    start_time = time.time()
-    for filename in args.filenames:
-        sql = Path(filename).read_text()
-        status_code_file, tables = has_table_name(
-            sql, filename, args.ignore_dotless_table
-        )
-        if status_code_file:
-            result = "\n- ".join(list(tables))  # pragma: no mutate
-            print(
-                f"{red(filename)}: "
-                f"does not use source() or ref() macros for tables:\n",
-                f"- {yellow(result)}",
-            )
-            status_code = status_code_file
+        file_name = node.get("unique_id", "")
+        file_status, _ = has_table_name(sql, file_name, args.dotless)
 
-    end_time = time.time()
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": (
-                "Check the script has no table name "
-                "(is not using source() or ref() macro for all tables)."
-            ),  # pragma: no mutate
-            "status": status_code,
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
+        if file_status:
+            status_code = file_status
 
     return status_code
 
