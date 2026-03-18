@@ -14,45 +14,43 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_parents_schema(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    blacklist: Optional[Sequence[str]],
-    whitelist: Optional[Sequence[str]],
-    include_disabled: bool = False,
-) -> int:
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    blacklist = blacklist or []
-    whitelist = whitelist or []
+def check_parents_schema(paths: Sequence[str], manifest: Dict[str, Any],
+    blacklist: Optional[Sequence[str]], whitelist: Optional[Sequence[str]],
+    include_disabled: bool=False) -> int:
+    """Check that parent models have the expected schema."""
+    # Get models from the paths
+    models = get_models(manifest, paths, include_disabled)
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # If no models found, return success
+    if not models:
+        return 0
 
-    for model in models:
-        parents = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="parent_map",
-                node_types=["model", "source"],
-            )
-        )
+    # Get parent-child relationships (parents of each model)
+    parent_childs = get_parent_childs(manifest, models, "parents")
+
+    # Convert blacklist/whitelist to sets for efficient lookup
+    blacklist_set = set(blacklist) if blacklist else None
+    whitelist_set = set(whitelist) if whitelist else None
+
+    # Check each model's parents
+    for model, parents in parent_childs.items():
         for parent in parents:
-            db = parent.node.get("schema")
-            if (whitelist and db not in whitelist) or db in blacklist:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has parent {parent.node.get('name')} with invalid schema "
-                    f"{db}.",
-                )
-    return status_code
+            parent_schema = parent.get("schema")
+
+            # If blacklist is provided, check that parent schema is not in blacklist
+            if blacklist_set and parent_schema in blacklist_set:
+                print(f"{model.get('unique_id')}: Parent schema '{parent_schema}' is in blacklist")
+                return 1
+
+            # If whitelist is provided, check that parent schema is in whitelist
+            if whitelist_set and parent_schema not in whitelist_set:
+                print(f"{model.get('unique_id')}: Parent schema '{parent_schema}' is not in whitelist")
+                return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     white_black = parser.add_mutually_exclusive_group()
@@ -72,7 +70,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = get_dbt_manifest(args)
+        pass
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
@@ -80,15 +78,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not (args.blacklist or args.whitelist):
         print("Please specify at least one `--blacklist` or `--whitelist` option.")
         return 1
-
-    start_time = time.time()
-    status_code = check_parents_schema(
-        paths=args.filenames,
-        manifest=manifest,
-        blacklist=args.blacklist,
-        whitelist=args.whitelist,
-        include_disabled=args.include_disabled,
-    )
     end_time = time.time()
     script_args = vars(args)
 
