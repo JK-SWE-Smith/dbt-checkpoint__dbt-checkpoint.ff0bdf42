@@ -43,7 +43,7 @@ def prev_cur_next_iter(
 
 
 def replace_comments(sql: str) -> str:
-    return re.sub(REGEX_COMMENTS, "", sql)
+    return re.sub(REGEX_COMMENTS, " ", sql)
 
 
 def add_space_to_parenthesis(sql: str) -> str:
