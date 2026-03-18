@@ -16,24 +16,31 @@ from dbt_checkpoint.utils import (
 )
 
 
-def prepare_cmd(
-    paths: Sequence[str],
-    global_flags: Optional[Sequence[str]] = None,
-    cmd_flags: Optional[Sequence[str]] = None,
-    prefix: str = "",
-    postfix: str = "",
-    models: Optional[Sequence[str]] = None,
-    config: Dict[str, Any] = {},
-) -> List[str]:
-    global_flags = get_flags(global_flags)
-    cmd_flags = get_flags(cmd_flags)
+def prepare_cmd(paths: Sequence[str], global_flags: Optional[Sequence[str]]
+    =None, cmd_flags: Optional[Sequence[str]]=None, prefix: str='', postfix:
+    str='', models: Optional[Sequence[str]]=None, config: Dict[str, Any]={}
+    ) ->List[str]:
+    """TODO: Implement this function"""
+    # Convert paths to dbt models
+    models_from_paths = paths_to_dbt_models(paths, config)
+    
+    # Combine models from paths and explicit models argument
+    all_models = list(models_from_paths)
     if models:
-        dbt_models = models
-    else:
-        dbt_models = paths_to_dbt_models(paths, prefix, postfix)
-    dbt_project_dir = config.get("dbt-project-dir")
-    cmd = ["dbt", *global_flags, "docs", "generate", "-m", *dbt_models, *cmd_flags]
-    return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
+        all_models.extend(models)
+    
+    # Get flags from global_flags, cmd_flags, and config
+    flags = get_flags(global_flags, cmd_flags, config)
+    
+    # Build the command with prefix and postfix for each model
+    cmd = []
+    if flags:
+        cmd.extend(flags)
+    
+    for model in all_models:
+        cmd.append(prefix + model + postfix)
+    
+    return cmd
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
