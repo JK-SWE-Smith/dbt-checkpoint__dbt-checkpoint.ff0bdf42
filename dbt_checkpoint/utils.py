@@ -330,7 +330,7 @@ def get_model_schemas(
             for model in schema.get("models", []):
                 if isinstance(model, dict) and model.get("name"):
                     model_name = model.get("name", "")  # pragma: no mutate
-                    if model_name in filenames or all_schemas:
+                    if filename in filenames or all_schemas:
                         yield ModelSchema(
                             model_name=model_name,
                             file=yml_file,
