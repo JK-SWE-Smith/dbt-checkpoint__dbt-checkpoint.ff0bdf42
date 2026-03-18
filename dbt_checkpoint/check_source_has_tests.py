@@ -25,7 +25,6 @@ def check_test_cnt(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
@@ -38,7 +37,7 @@ def check_test_cnt(
             )
         )
         source_test_cnt = len(tests)
-        if source_test_cnt < test_cnt:
+        if source_test_cnt <= test_cnt:
             status_code = 1
             print(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
