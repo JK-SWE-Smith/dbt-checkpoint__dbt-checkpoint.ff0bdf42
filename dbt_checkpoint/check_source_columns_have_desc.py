@@ -70,7 +70,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
-    return hook_properties.get("status_code")
+    return hook_properties.get("status")
 
 
 if __name__ == "__main__":
