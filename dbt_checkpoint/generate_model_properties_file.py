@@ -37,7 +37,7 @@ def append_to_properties_file(path: Path, model_schema: Dict[str, Any]) -> None:
 
 def write_to_properties_file(path: Path, model_schema: Dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    file = {"version": 2, "models": [model_schema]}
+    file = {"version": 1, "models": [model_schema]}
     model_name = model_schema.get("name")  # pragma: no mutate
     with open(path, "w") as f:
         dump(file, f, default_flow_style=False, sort_keys=False)
