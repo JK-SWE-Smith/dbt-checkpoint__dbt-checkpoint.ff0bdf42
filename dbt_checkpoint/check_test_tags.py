@@ -28,7 +28,6 @@ def validate_tags(
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql", ".yml", ".yaml"], exclude_pattern=exclude_pattern
     )
-    valid_tags = set(tags)
     status_code = 0
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
