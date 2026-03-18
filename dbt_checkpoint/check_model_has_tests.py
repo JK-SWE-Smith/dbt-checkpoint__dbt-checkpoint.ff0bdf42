@@ -23,12 +23,10 @@ def check_test_cnt(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
+    return status_code
     paths = get_missing_file_paths(
         paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
     )
-
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
@@ -51,7 +49,9 @@ def check_test_cnt(
                 f"{model.filename}: "
                 f"has only {model_test_cnt} tests, but {test_cnt} are required.",
             )
-    return status_code
+
+    status_code = 0
+    sqls = get_model_sqls(paths, manifest, include_disabled)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
