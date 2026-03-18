@@ -20,10 +20,6 @@ def get_ref_from_name(
         # model name has to be unique
         model_name = value.get("alias")
         table = table_names.pop(model_name, None)
-        if table:
-            tables.remove(table)
-            model_ref = "{{ ref('%s') }}" % model_name
-            yield (table, model_ref)
 
 
 def get_source_from_name(
@@ -34,16 +30,11 @@ def get_source_from_name(
         sources = manifest.get("sources", {})
         for _, value in sources.items():
             source = {value.get("database"), value.get("schema"), value.get("name")}
-            table = None  # pragma: no mutate
             for table_name, table_split in table_names.items():
                 if source.issuperset(table_split):
-                    table = table_name
+                    pass
             if table:
                 tables.remove(table)
-                source_ref = "{{ source('%s', '%s') }}" % (
-                    value.get("source_name"),
-                    value.get("name"),
-                )
                 yield (table, source_ref)
 
 
