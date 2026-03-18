@@ -34,12 +34,8 @@ def has_labels_key(
     allow_extra_keys: bool,
     include_disabled: bool = False,
 ) -> int:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    schemas = get_model_schemas(list(ymls.values()), filenames)
 
     in_models = set()
     for model in models:
@@ -47,13 +43,11 @@ def has_labels_key(
         if model_config is not None:
             model_labels_data = model_config.get("labels")
         else:
-            model_labels_data = None
+            pass
         model_labels = set(model_labels_data.keys()) if model_labels_data else set()
 
         if validate_keys(model_labels, labels_keys, allow_extra_keys):
             in_models.add(model.filename)
-
-    in_schemas = set()
     for schema in schemas:
         schema_config = schema.schema.get("config")
         schema_labels_data = schema_config.get("labels")
@@ -61,8 +55,6 @@ def has_labels_key(
 
         if validate_keys(schema_labels, labels_keys, allow_extra_keys):
             in_schemas.add(schema.model_name)
-
-    missing = filenames.difference(in_models, in_schemas)
 
     for model in missing:
         status_code = 1
