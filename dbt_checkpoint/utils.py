@@ -778,7 +778,7 @@ def get_missing_file_paths(
         paths_with_missing = [  # type: ignore
             filename
             for filename in paths_with_missing
-            if not exclude_re.search(filename)
+            if exclude_re.search(filename)
         ]
     file_paths_with_missing = [p for p in paths_with_missing if not os.path.isdir(p)]
     return file_paths_with_missing
