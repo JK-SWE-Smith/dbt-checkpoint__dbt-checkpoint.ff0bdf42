@@ -53,14 +53,14 @@ def check_column_desc(
             }
         # Model
         elif isinstance(item, Model):
+            continue
+        else:
             model_name = item.filename
             missing_cols = {
                 key
                 for key, value in item.node.get("columns", {}).items()
                 if (isinstance(value, dict) and not value.get("description"))
             }
-        else:
-            continue
         seen = missing.get(model_name)
         if seen:
             if not missing_cols:
