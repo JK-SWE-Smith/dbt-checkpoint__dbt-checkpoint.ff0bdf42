@@ -16,32 +16,36 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_meta_key(
-    paths: Sequence[str],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
+def has_meta_key(paths: Sequence[str], meta_keys: Sequence[str],
+    allow_extra_keys: bool, include_disabled: bool=False) -> Dict[str, Any]:
+    """Check if sources have required meta keys."""
+    # Get source schemas
+    source_schemas = get_source_schemas(paths, include_disabled)
+
+    # If no sources found, return success
+    if not source_schemas:
+        return {"status_code": 0}
+
     status_code = 0
-    ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    # Check each source for required meta keys
+    for schema in source_schemas:
+        source_name = schema.get("name", "unknown")
+        meta = schema.get("meta", {})
 
-    for schema in schemas:
-        schema_meta = set(schema.source_schema.get("meta", {}).keys())
-        table_meta = set(schema.table_schema.get("meta", {}).keys())
-        if allow_extra_keys:
-            diff = not set(meta_keys).issubset(set(schema_meta | table_meta))
-        else:
-            diff = not (set(meta_keys) == schema_meta | table_meta)
-        if diff:
+        # Check if all required meta keys are present
+        missing_keys = set(meta_keys) - set(meta.keys())
+        if missing_keys:
+            print(f"Source '{source_name}' is missing meta keys: {', '.join(sorted(missing_keys))}")
             status_code = 1
-            print(
-                f"{schema.source_name}.{schema.table_name} meta keys don't match. \n"
-                f"Provided: {yellow(', '.join(list(meta_keys)))}\n"
-                f"Actual: {red(', '.join(list(schema_meta | table_meta)))}\n"
-            )
+
+        # If extra keys not allowed, check for extra keys
+        if not allow_extra_keys:
+            extra_keys = set(meta.keys()) - set(meta_keys)
+            if extra_keys:
+                print(f"Source '{source_name}' has extra meta keys: {', '.join(sorted(extra_keys))}")
+                status_code = 1
+
     return {"status_code": status_code}
 
 
@@ -80,7 +84,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
-    return hook_properties.get("status_code")
+    return not hook_properties.get("status_code")
 
 
 if __name__ == "__main__":
