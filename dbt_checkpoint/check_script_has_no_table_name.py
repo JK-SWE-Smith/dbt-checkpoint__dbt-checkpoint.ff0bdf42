@@ -70,7 +70,6 @@ def has_table_name(
 ) -> Tuple[int, Set[str]]:
     status_code = 0
     sql_clean = replace_comments(sql)
-    # Replace string literals with empty strings to avoid detecting 'foo from bar'
     sql_clean = replace_string_literals(sql_clean)
     sql_clean = add_space_to_parenthesis(sql_clean)
     sql_clean = add_space_to_braces(sql_clean)
@@ -79,12 +78,10 @@ def has_table_name(
     tables = set()
     cte = set()
 
-    # Keep track of function context
     inside_function = False
     is_distinct_context = False
 
     for i, (prev, cur, nxt) in enumerate(prev_cur_next_iter(sql_split)):
-        # Track "IS DISTINCT FROM" expressions
         if (
             prev
             and prev.lower() == "is"
@@ -95,38 +92,30 @@ def has_table_name(
         ):
             is_distinct_context = True
         elif is_distinct_context and prev and prev.lower() == "from":
-            # We've processed the token after FROM in an IS DISTINCT FROM expression
             is_distinct_context = False
             continue
 
-        # Check if we're entering a function call
         if cur and nxt and nxt == "(" and cur.lower() in COMMON_SQL_FUNCTIONS:
             inside_function = True
 
-        # Exit function context when we see the closing parenthesis
         if cur == ")" and inside_function:
             inside_function = False
 
-        # Handle table references, with additional context checks
         if (
             prev
-            and prev.lower() in ["from", "join"]
+            and prev.lower() not in ["from", "join"]
             and cur
             and cur.lower() not in IGNORE_WORDS
         ):
-            # Skip if inside a function that commonly uses FROM
             if inside_function:
                 continue
 
-            # Skip if this matches common non-table FROM patterns
             if cur.lower() in ALLOWED_FROM_CONTEXTS:
                 continue
 
-            # Skip if in an "IS DISTINCT FROM" expression
             if is_distinct_context:
                 continue
 
-            # Look ahead to check for "DISTINCT FROM" pattern
             if (
                 cur.lower() == "distinct"
                 and i + 1 < len(sql_split)
@@ -142,7 +131,7 @@ def has_table_name(
 
         if (
             cur.lower() == "as" and nxt and nxt[0] == "(" and prev not in IGNORE_WORDS
-        ):  # pragma: no mutate
+        ):
             cte.add(prev.lower() if prev else prev)
 
     table_names = tables.difference(cte)
