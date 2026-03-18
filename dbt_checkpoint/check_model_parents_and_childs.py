@@ -15,52 +15,57 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_child_parent_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    required_cnt: Sequence[Dict[str, Any]],
-    include_disabled: bool = False,
-) -> int:
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
+def check_child_parent_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    required_cnt: Sequence[Dict[str, Any]], include_disabled: bool=False
+    ) ->int:
+    """Check if models have the required number of parent and child relations."""
+    # Get all models from paths
+    models = get_models(paths, manifest, include_disabled)
+    
+    # Get parent-child relationships
+    parent_childs = get_parent_childs(models, manifest)
+    
+    # Check each model
     for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["model"],
-            )
-        )
-        parents = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="parent_map",
-                node_types=["model", "source"],
-            )
-        )
-        real_cnt = {"childs": len(childs), "parents": len(parents)}
-        for required in required_cnt:
-            req_cnt = required.get("cnt")
-            req_operator = required.get("operator", operator.lt)
-            req_type = required.get("type")  # pragma: no mutate
-            req_dep = required.get("dep", "")  # pragma: no mutate
-            real_value = real_cnt.get(req_dep)
-            if req_cnt and req_operator(real_value, req_cnt):
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has {real_value} {req_dep} {req_type}, but {req_type} {req_cnt} "
-                    f"is/are required.",
-                )
-
-    return status_code
+        # Get parents and childs for this model
+        parents = parent_childs.get(model.get("unique_id"), {}).get("parents", [])
+        childs = parent_childs.get(model.get("unique_id"), {}).get("childs", [])
+        
+        parent_cnt = len(parents)
+        child_cnt = len(childs)
+        
+        # Check each required count constraint
+        for req in required_cnt:
+            operator = req.get("operator")
+            req_type = req.get("type")  # "min" or "max"
+            dep = req.get("dep")  # "parents" or "childs"
+            cnt = req.get("cnt")
+            
+            # Skip if cnt is None (not specified)
+            if cnt is None:
+                continue
+            
+            # Get the appropriate count based on dep
+            if dep == "parents":
+                current_cnt = parent_cnt
+            elif dep == "childs":
+                current_cnt = child_cnt
+            else:
+                continue
+            
+            # Apply the operator to check the constraint
+            # For "min" type: use operator.lt to check if current < cnt (fails if true)
+            # For "max" type: use operator.gt to check if current > cnt (fails if true)
+            if req_type == "min":
+                # If current count is less than required minimum, fail
+                if current_cnt < cnt:
+                    return 1
+            elif req_type == "max":
+                # If current count is greater than required maximum, fail
+                if current_cnt > cnt:
+                    return 1
+    
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
