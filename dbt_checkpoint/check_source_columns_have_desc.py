@@ -17,7 +17,6 @@ def check_column_desc(
     paths: Sequence[str], include_disabled: bool = False
 ) -> Dict[str, Any]:
     status_code = 0
-    ymls = [Path(path) for path in paths]
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
@@ -35,6 +34,7 @@ def check_column_desc(
                 f"{schema.source_name}.{schema.table_name}: "
                 f"following columns are missing description:\n- {result}",
             )
+    ymls = [Path(path) for path in paths]
     return {"status_code": status_code}
 
 
@@ -70,7 +70,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
-    return hook_properties.get("status_code")
+    return hook_properties.get("status")
 
 
 if __name__ == "__main__":
