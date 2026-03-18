@@ -27,7 +27,7 @@ def prepare_cmd(
 ) -> List[str]:
     global_flags = get_flags(global_flags)
     cmd_flags = get_flags(cmd_flags)
-    if models:
+    if models is not None:
         dbt_models = models
     else:
         dbt_models = paths_to_dbt_models(paths, prefix, postfix)
@@ -36,24 +36,33 @@ def prepare_cmd(
     return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_filenames_args(parser)
+    add_config_args(parser)
     add_dbt_cmd_args(parser)
     add_dbt_cmd_model_args(parser)
-    add_config_args(parser)
+    add_filenames_args(parser)
 
     args = parser.parse_args(argv)
-    config = get_config_file(args.config)
+    config = get_config_file(args)
+
+    paths = args.filenames
+    global_flags = args.global_flags
+    cmd_flags = args.cmd_flags
+    prefix = args.prefix
+    postfix = args.postfix
+    models = args.models
+
     cmd = prepare_cmd(
-        args.filenames,
-        args.global_flags,
-        args.cmd_flags,
-        args.model_prefix,
-        args.model_postfix,
-        args.models,
-        config,
+        paths=paths,
+        global_flags=global_flags,
+        cmd_flags=cmd_flags,
+        prefix=prefix,
+        postfix=postfix,
+        models=models,
+        config=config,
     )
+
     return run_dbt_cmd(cmd)
 
 
