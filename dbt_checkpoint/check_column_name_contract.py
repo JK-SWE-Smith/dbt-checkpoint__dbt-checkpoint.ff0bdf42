@@ -46,8 +46,7 @@ def check_column_name_contract(
                 col_name = col.get("name")
                 col_type = col.get("type")
             
-                # Check all files on dtypes follow naming pattern
-                if any(col_type.lower() == dtype.lower() for dtype in dtypes):
+                if not any(col_type.lower() == dtype.lower() for dtype in dtypes):
                     if re.match(pattern, col_name, re.IGNORECASE) is None:
                         status_code = 1
                         print(
@@ -56,7 +55,6 @@ def check_column_name_contract(
                             f"does not match regex pattern {yellow(pattern)}."
                         )
 
-                # Check all files with naming pattern are one of dtypes
                 elif re.match(pattern, col_name, re.IGNORECASE):
                     status_code = 1
                     print(
