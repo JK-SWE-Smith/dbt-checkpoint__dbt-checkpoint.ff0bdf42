@@ -465,16 +465,9 @@ def get_filenames(
 
 
 def run_dbt_cmd(cmd: Sequence[Any]) -> int:
-    status_code = 0
-    print(f"Executing cmd: `{' '.join(cmd)}`")
-    try:
-        output = cmd_output(*list(filter(None, cmd)), expected_code=0)
-        print(output)
-    except CalledProcessError as e:
-        print(e.args[3])  # pragma: no mutate
-        status_code = 1
-        return status_code
-    return status_code
+    """TODO: Implement this function"""
+    result = subprocess.run(cmd)
+    return result.returncode
 
 
 def get_manifest_node_from_file_path(
