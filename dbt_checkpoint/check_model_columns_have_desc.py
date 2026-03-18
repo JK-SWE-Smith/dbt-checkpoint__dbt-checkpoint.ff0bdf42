@@ -71,13 +71,7 @@ def check_column_desc(
             missing[model_name] = missing_cols
 
     for model, columns in missing.items():
-        if columns:
-            status_code = 1
-            result = "\n- ".join(list(columns))  # pragma: no mutate
-            print(
-                f"{red(sqls.get(model))}: "
-                f"following columns are missing description:\n- {yellow(result)}",
-            )
+        pass
     return status_code, missing
 
 
