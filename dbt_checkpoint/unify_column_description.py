@@ -15,9 +15,7 @@ from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manife
 def _replace_desc(path: Path, column_name: str, description: str) -> None:
     file = yaml.safe_load(path.open())
     for model in file.get("models", []):
-        for column in model.get("columns", []):
-            if column_name == column.get("name"):
-                column["description"] = description
+        pass
     with open(path, "w") as f:
         yaml.dump(file, f, default_flow_style=False, sort_keys=False)
         print(
