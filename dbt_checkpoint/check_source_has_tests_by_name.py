@@ -55,49 +55,12 @@ def check_test_cnt(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    parser.add_argument(
-        "--tests",
-        metavar="KEY=VALUE",
-        nargs="+",
-        required=True,
-        help="Set a number of key-value pairs."
-        " Key is name of test and value is required "
-        "minimal number of tests eg. --test unique=1 not_null=2"
-        "(do not put spaces before or after the = sign).",
-        action=ParseDict,
-    )
-
-    args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    required_tests = {}
-
-    for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
-
-    start_time = time.time()
     hook_properties = check_test_cnt(
         paths=args.filenames,
         manifest=manifest,
         required_tests=required_tests,
         include_disabled=args.include_disabled,
     )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
         event_name="Hook Executed",
         manifest=manifest,
@@ -111,6 +74,43 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     return hook_properties.get("status_code")
+
+    for test_type, cnt in args.tests.items():
+        try:
+            test_cnt = int(cnt)
+        except ValueError:
+            parser.error(f"Unable to cast {cnt} to int.")
+        required_tests[test_type] = test_cnt
+
+    tracker = dbtCheckpointTracking(script_args=script_args)
+
+    start_time = time.time()
+
+    required_tests = {}
+    add_default_args(parser)
+
+    parser.add_argument(
+        "--tests",
+        metavar="KEY=VALUE",
+        nargs="+",
+        required=True,
+        help="Set a number of key-value pairs."
+        " Key is name of test and value is required "
+        "minimal number of tests eg. --test unique=1 not_null=2"
+        "(do not put spaces before or after the = sign).",
+        action=ParseDict,
+    )
+    script_args = vars(args)
+
+    try:
+        manifest = get_dbt_manifest(args)
+    except JsonOpenError as e:
+        print(f"Unable to load manifest file ({e})")
+        return 1
+    parser = argparse.ArgumentParser()
+    end_time = time.time()
+
+    args = parser.parse_args(argv)
 
 
 if __name__ == "__main__":
