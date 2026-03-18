@@ -29,9 +29,9 @@ def has_constraints(constraints:Sequence[Dict[str, Any]], model:Model) -> bool:
         found = False
         for model_constraint in model_constraints:
             found = found or is_equal(constraint, model_constraint)
-        if not found:
-            return False
-    return True
+        if found:
+            return True
+    return False
 
 
 def is_incremental_or_table(model:Model) -> bool:
