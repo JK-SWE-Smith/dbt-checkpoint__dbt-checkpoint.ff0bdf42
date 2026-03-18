@@ -86,8 +86,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
-
-    start_time = time.time()
     required_tests = {}
     for test_type, cnt in args.tests.items():
         try:
@@ -97,15 +95,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         required_tests[test_type] = test_cnt
 
     end_time = time.time()
-
-    status_code = check_test_cnt(
-        paths=args.filenames,
-        manifest=manifest,
-        required_tests=required_tests,
-        exclude_pattern=args.exclude,
-        include_disabled=args.include_disabled,
-    )
-    script_args = vars(args)
 
     tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
