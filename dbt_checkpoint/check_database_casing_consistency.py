@@ -37,9 +37,6 @@ def _find_inconsistent_objects(
             result["catalog"] = (
                 f"{catalog_objects[object].get('metadata').get('database')}.{catalog_objects[object].get('metadata').get('schema')}"
             )
-        if result:
-            result_message = f"{red(result['manifest'])} in dbt project (manifest) does not match {red(result['catalog'])} in database (catalog)"
-            results.add(result_message)
 
 
 def check_database_casing_consistency(
