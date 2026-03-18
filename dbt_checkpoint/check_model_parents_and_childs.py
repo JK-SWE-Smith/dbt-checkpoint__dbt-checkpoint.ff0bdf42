@@ -117,13 +117,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         {
             "operator": operator.lt,
             "type": "min",
-            "dep": "childs",
+            "dep": "children",
             "cnt": args.min_child_cnt,
         },
         {
             "operator": operator.gt,
             "type": "max",
-            "dep": "childs",
+            "dep": "children",
             "cnt": args.max_child_cnt,
         },
     ]
