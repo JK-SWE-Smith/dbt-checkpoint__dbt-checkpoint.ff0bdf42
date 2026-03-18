@@ -16,26 +16,42 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_properties_file(
-    paths: Sequence[str], manifest: Dict[str, Any], include_disabled: bool = False
-) -> Tuple[int, Set[str]]:
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys()).difference(get_snapshot_filenames(manifest))
+def has_properties_file(paths: Sequence[str], manifest: Dict[str, Any],
+    include_disabled: bool=False) -> Tuple[int, Set[str]]:
+    """Check if models have properties file."""
+    # Get all models from the manifest
+    models = get_models(manifest, include_disabled)
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # convert to sets
-    in_models = {model.filename for model in models if model.node.get("patch_path")}
-    missing = filenames.difference(in_models)
+    # Get model SQL files from the provided paths
+    model_sqls = get_model_sqls(paths)
 
-    for model in missing:
-        status_code = 1
-        print(
-            f"{red(sqls.get(model))}: "
-            f"does not have model properties defined in any .yml file.",
-        )
-    return status_code, missing
+    # Find models that are missing properties
+    # A model has properties if it has columns, description, or meta defined
+    missing_props = set()
+
+    for model in models:
+        # Get the original file path of the model
+        model_path = model.get('original_file_path', '')
+        
+        # Skip if not in the paths we're checking
+        if model_path not in model_sqls:
+            continue
+
+        # Check if the model has any properties defined
+        # Models can have 'columns', 'description', 'meta', 'docs', etc.
+        has_columns = bool(model.get('columns'))
+        has_description = bool(model.get('description'))
+        has_meta = bool(model.get('meta'))
+        has_docs = bool(model.get('docs'))
+
+        # If none of the properties are defined, the model is missing its properties file
+        if not (has_columns or has_description or has_meta or has_docs):
+            missing_props.add(model_path)
+
+    # Return status code and set of missing paths
+    if missing_props:
+        return 1, missing_props
+    return 0, set()
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
