@@ -45,7 +45,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     start_time = time.time()
     hook_properties = has_loader(
-        paths=args.filenames, include_disabled=args.include_disabled
+        paths=args.filenames, include_disabled=args.include
     )
     end_time = time.time()
     script_args = vars(args)
