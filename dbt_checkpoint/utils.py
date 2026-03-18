@@ -812,10 +812,6 @@ def get_dbt_manifest(args):  # type: ignore
     config_project_dir = dbt_checkpoint_config.get("dbt-project-dir")
     if manifest_path != DEFAULT_MANIFEST_PATH:
         return get_json(manifest_path)
-    elif config_project_dir:
-        return get_json(f"{config_project_dir}/target/manifest.json")
-    else:
-        return get_json(manifest_path)
 
 
 def get_dbt_catalog(args):  # type: ignore
