@@ -18,48 +18,43 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    required_tests: Dict[str, int],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    required_tests: Dict[str, int], exclude_pattern: str, include_disabled:
+    bool=False) -> int:
+    """Check if models have the required number of tests."""
+    # Get model SQL files from paths
+    model_sqls = get_model_sqls(paths, exclude_pattern)
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # Get models from manifest
+    models = get_models(manifest, model_sqls)
 
+    # If there are no models, return 0 (nothing to check)
+    if not models:
+        return 0
+
+    # Get parent-child relationships from manifest
+    parent_childs = get_parent_childs(manifest, models, include_disabled)
+
+    # Check tests for each model
     for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
-                )
-    return status_code
+        # Get tests for this model
+        children = parent_childs.get(model, {})
+        tests = children.get("test", [])
+
+        # Count tests by name
+        test_counts: Dict[str, int] = {}
+        for test in tests:
+            test_name = test.get("name", "")
+            if test_name:
+                test_counts[test_name] = test_counts.get(test_name, 0) + 1
+
+        # Check if required tests meet the minimum count
+        for test_name, required_cnt in required_tests.items():
+            actual_cnt = test_counts.get(test_name, 0)
+            if actual_cnt < required_cnt:
+                return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -80,12 +75,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
     args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
 
     start_time = time.time()
     required_tests = {}
