@@ -50,7 +50,7 @@ def get_grouped(
 
     columns = get_all_columns(schemas, ignore_list)
     grouped = groupby(
-        sorted(columns, key=lambda x: x.column_name), lambda x: x.column_name
+        sorted(columns), lambda x: x.column_name
     )
     return grouped
 
