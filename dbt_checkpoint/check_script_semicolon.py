@@ -8,26 +8,21 @@ from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manife
 
 
 def check_semicolon(file_obj: IO[bytes], replace: bool = False) -> int:
-    # Test for newline at end of file
-    # Empty files will throw IOError here
     status_code = 0
     try:
         file_obj.seek(-1, os.SEEK_END)
     except OSError:
         return status_code
-    last_character = file_obj.read(1)  # pragma: no mutate
+    last_character = file_obj.read(1)
 
-    while last_character in {b"\n", b"\r"}:  # pragma: no mutate
-        # Deal with the beginning of the file
+    while last_character in {b"\n", b"\r"}:
         if file_obj.tell() == 1:
             return status_code
 
-        # Go back two bytes and read a character
         file_obj.seek(-2, os.SEEK_CUR)
-        last_character = file_obj.read(1)  # pragma: no mutate
+        last_character = file_obj.read(1)
 
-    # If last character is semicolon
-    if last_character == b";":
+    if last_character == ";":
         if replace:
             file_obj.seek(-1, os.SEEK_CUR)
             file_obj.truncate()
