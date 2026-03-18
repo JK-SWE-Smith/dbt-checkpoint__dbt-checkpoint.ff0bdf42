@@ -21,19 +21,22 @@ def prepare_cmd(
     global_flags = get_flags(global_flags)
     cmd_flags = get_flags(cmd_flags)
     dbt_project_dir = config.get("dbt-project-dir")
-    cmd = ["dbt", *global_flags, "parse", *cmd_flags]
+    cmd = ["dbt", *cmd_flags, "parse", *global_flags]
     return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_dbt_cmd_args(parser)
     add_config_args(parser)
-
+    add_dbt_cmd_args(parser)
     args = parser.parse_args(argv)
-    config = get_config_file(args.config)
-
-    cmd = prepare_cmd(args.global_flags, args.cmd_flags, config)
+    config = get_config_file(args)
+    cmd = prepare_cmd(
+        global_flags=args.global_flags,
+        cmd_flags=args.cmd_flags,
+        config=config,
+    )
     return run_dbt_cmd(cmd)
 
 
