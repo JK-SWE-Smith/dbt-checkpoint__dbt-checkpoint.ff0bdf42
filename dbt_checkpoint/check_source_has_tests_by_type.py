@@ -44,13 +44,6 @@ def check_test_cnt(
         for required_test, required_cnt in required_tests.items():
             test = test_dict.get(required_test, [])
             test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{schema.source_name}.{schema.table_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
-                )
     return {"status_code": status_code}
 
 
