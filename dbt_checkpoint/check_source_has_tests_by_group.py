@@ -23,11 +23,7 @@ def check_test_cnt(
     test_cnt: int,
     include_disabled: bool = False,
 ) -> Dict[str, Any]:
-    status_code = 0
     ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
         childs = list(
@@ -55,6 +51,10 @@ def check_test_cnt(
                 f"has only {required_test_count} test(s) from {test_group}.",
             )
             status_code = 1
+
+    # if user added schema but did not rerun
+    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    status_code = 0
     return {"status_code": status_code}
 
 
