@@ -14,31 +14,36 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_contract(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def check_contract(paths: Sequence[str], manifest: Dict[str, Any],
+    exclude_pattern: str, include_disabled: bool=False) -> int:
+    """Check that models have contracts defined."""
+    # Get models from manifest
+    models = get_models(
+        manifest=manifest,
+        paths=paths,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
 
+    # Check each model for contract
     status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
     for model in models:
-        config = model.node.get("config", {})
-        if not config.get('contract', {}).get('enforced'):
+        # Get the model node from manifest
+        model_node = manifest["nodes"].get(model)
+        if model_node is None:
+            continue
+
+        # Check if contract is defined
+        # In dbt, contract can be defined in the 'contract' key of the model config
+        contract = model_node.get("config", {}).get("contract")
+
+        # Also check for constraints which can indicate a contract
+        constraints = model_node.get("config", {}).get("constraints", [])
+
+        if not contract and not constraints:
+            print(f"Model {model} does not have a contract defined")
             status_code = 1
-            print(
-                f"{model.model_name}: "
-                "doesn't have contract defined.",
-            )
+
     return status_code
 
 
