@@ -307,18 +307,30 @@ def get_disabled(manifest: Dict[str, Any], include_disabled: bool = False) -> Li
     return output
 
 
-def get_model_sqls(
-    paths: Sequence[str], manifest: Dict[str, Any], include_disabled: bool = False
-) -> Dict[str, Any]:
-    ephemeral = get_ephemeral(manifest)
+def get_model_sqls(paths: Sequence[str], manifest: Dict[str, Any],
+    include_disabled: bool=False) -> Dict[str, Any]:
+    # Get all SQL files from the given paths
     sqls = get_filenames(paths, [".sql"])
-    macro_sqls = get_macro_sqls(paths, manifest)
-    disabled = get_disabled(manifest, include_disabled)
-    return {
-        k: v
-        for k, v in sqls.items()
-        if k not in macro_sqls and k not in ephemeral and k not in disabled
-    }
+    
+    # Get model paths from manifest
+    model_paths = []
+    nodes = manifest.get("nodes", {})
+    for key, node in nodes.items():
+        split_key = key.split(".")
+        if split_key[0] == "model":
+            # Check if model is disabled
+            if not include_disabled and not node.get("config", {}).get("enabled", True):
+                continue
+            # Get the path from the node
+            path = node.get("path")
+            if path:
+                model_paths.append(path)
+    
+    # Get model SQL files from manifest
+    model_sqls = get_filenames(model_paths, extensions=[".sql"])
+    
+    # Return matching SQL files
+    return {k: v for k, v in sqls.items() if k in model_sqls and v == model_sqls[k]}
 
 
 def get_model_schemas(
