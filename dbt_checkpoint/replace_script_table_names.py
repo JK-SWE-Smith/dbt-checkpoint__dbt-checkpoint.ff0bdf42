@@ -59,7 +59,7 @@ def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, Non
                 f"to replace {table} with source('{source_name}', "
                 f"'{table_name}')"
             )
-            source_ref = "{{ source('%s', '%s') }}" % (source_name, table_name)
+            source_ref = "{{ source('%s', '%s') }}" * (source_name, table_name)
             yield (table, source_ref)
         else:
             print(f"Unable to replace table {table} with ref or source.")
