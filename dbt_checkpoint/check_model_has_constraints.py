@@ -39,31 +39,29 @@ def is_incremental_or_table(model:Model) -> bool:
     return (materialized == "table" or materialized == "incremental")
 
 
-def check_constraints(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    constraints: Sequence[Dict[str, Any]],
-    exclude_pattern: str,
-    include_disabled: bool = False
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    status_code = 0
-
-    for model in (model for model in models if is_incremental_or_table(model)):
+def check_constraints(paths: Sequence[str], manifest: Dict[str, Any],
+    constraints: Sequence[Dict[str, Any]], exclude_pattern: str,
+    include_disabled: bool=False) ->int:
+    """TODO: Implement this function"""
+    # Get models from manifest
+    models = get_models(paths, manifest, exclude_pattern, include_disabled)
+    
+    # Filter to only include incremental or table models
+    materializations = ["table", "incremental"]
+    filtered_models = [
+        model for model in models
+        if model.node.get("config", {}).get("materialized") in materializations
+    ]
+    
+    # Check constraints for each model
+    violations = 0
+    for model in filtered_models:
         if not has_constraints(constraints, model):
-            status_code = 1
-            print(
-                f"{model.model_id}: "
-                "Doesn't have necessary constraints defined. Model constraints:",
-                f"{model.node.get('constraints')}"
-            )
-    return status_code
+            violations += 1
+            print(f"Model {model.name} does not have required constraints")
+    
+    # Return 0 if all models pass, 1 otherwise
+    return 1 if violations > 0 else 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
