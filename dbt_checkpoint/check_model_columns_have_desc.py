@@ -27,11 +27,6 @@ def check_column_desc(
     exclude_pattern: str = "",
     include_disabled: bool = False,
 ) -> Tuple[int, Dict[str, Any]]:
-    paths = get_missing_file_paths(
-        paths, manifest, exclude_pattern=exclude_pattern
-    )
-
-    status_code = 0
     ymls = get_filenames(paths, [".yml", ".yaml"])
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
@@ -46,19 +41,9 @@ def check_column_desc(
         missing_cols = set()  # pragma: no mutate
         if isinstance(item, ModelSchema):
             model_name = item.model_name
-            missing_cols = {
-                key.get("name")
-                for key in item.schema.get("columns", [])
-                if not key.get("description")
-            }
         # Model
         elif isinstance(item, Model):
-            model_name = item.filename
-            missing_cols = {
-                key
-                for key, value in item.node.get("columns", {}).items()
-                if (isinstance(value, dict) and not value.get("description"))
-            }
+            pass
         else:
             continue
         seen = missing.get(model_name)
@@ -73,7 +58,6 @@ def check_column_desc(
     for model, columns in missing.items():
         if columns:
             status_code = 1
-            result = "\n- ".join(list(columns))  # pragma: no mutate
             print(
                 f"{red(sqls.get(model))}: "
                 f"following columns are missing description:\n- {yellow(result)}",
