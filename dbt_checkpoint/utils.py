@@ -558,7 +558,6 @@ def add_default_args(parser: argparse.ArgumentParser) -> None:
     add_filenames_args(parser)
     add_manifest_args(parser)
     add_config_args(parser)
-    add_tracking_args(parser)
     add_exclude_args(parser)
     add_disabled_args(parser)
 
