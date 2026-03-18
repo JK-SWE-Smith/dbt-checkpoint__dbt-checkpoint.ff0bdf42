@@ -26,15 +26,16 @@ def prepare_cmd(
     
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) ->int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_dbt_cmd_args(parser)
     add_config_args(parser)
+    add_dbt_cmd_args(parser)
 
     args = parser.parse_args(argv)
-    config = get_config_file(args.config)
+    config = get_config_file(args)
 
-    cmd = prepare_cmd(args.global_flags, args.cmd_flags, config)
+    cmd = prepare_cmd(config=config)
     return run_dbt_cmd(cmd)
 
 
