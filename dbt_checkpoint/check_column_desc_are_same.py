@@ -71,45 +71,15 @@ def check_column_desc(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    group = parser.add_mutually_exclusive_group()
-    group.add_argument(
-        "--ignore",
-        nargs="*",
-        help="Columns for which do not check whether have a different description.",
-    )
-
+    parser = add_default_args(parser, ["paths", "ignore"])
     args = parser.parse_args(argv)
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    start_time = time.time()
-    hook_properties = check_column_desc(paths=args.filenames, ignore=args.ignore)
-    end_time = time.time()
-
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check column descriptions are the same.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    
+    paths = args.paths
+    ignore = args.ignore
+    
+    return check_column_desc(paths, ignore)["status_code"]
 
 
 if __name__ == "__main__":
