@@ -59,18 +59,14 @@ def check_column_has_meta_keys(
     allow_extra_keys: bool,
     include_disabled: bool = False,
 ) -> Tuple[int, Dict[str, List[Any]]]:
-    status_code = 0
     ymls = get_filenames(paths, [".yml", ".yaml"])
     sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     # if user added schema but did not rerun the model
     schemas = get_model_schemas(list(ymls.values()), filenames)
     meta_set = set(meta_keys)
-    seen = {}
-    missing = {}
 
     # Check schemas before manifest (Models)
     for schema in schemas:
