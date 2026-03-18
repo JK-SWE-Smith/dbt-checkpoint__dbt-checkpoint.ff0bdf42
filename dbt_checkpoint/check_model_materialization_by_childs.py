@@ -28,12 +28,10 @@ def check_model_materialization_by_childs(
     :return: Status code of the check.
     """
     status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
     # Prepare the manifest to extract the materialization per model.
     nodes = manifest.get("nodes", {})
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
         nr_childs = len(
@@ -46,9 +44,6 @@ def check_model_materialization_by_childs(
                 )
             )
         )
-        model_materialization = (
-            nodes.get(model.model_id).get("config").get("materialized")
-        )
 
         # Compare the number of childs with the threshold.
         if nr_childs > threshold_childs and model_materialization == "view":
@@ -58,14 +53,6 @@ def check_model_materialization_by_childs(
                 f"has {nr_childs} childs, but the materialization is "
                 f"{model_materialization}. Consider changing the materialization to "
                 "table or incremental.",
-            )
-        elif nr_childs <= threshold_childs and model_materialization != "view":
-            status_code = 1
-            print(
-                f"{model.model_name}: "
-                f"has {nr_childs} childs, but the materialization is "
-                f"{model_materialization}. Consider changing the materialization to "
-                "view or ephemeral.",
             )
 
     return status_code
