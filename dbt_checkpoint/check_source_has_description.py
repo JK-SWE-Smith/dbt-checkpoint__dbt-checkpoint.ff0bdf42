@@ -15,8 +15,6 @@ from dbt_checkpoint.utils import (
 
 
 def has_description(paths: Sequence[str], include_disabled: bool = False) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
@@ -28,6 +26,8 @@ def has_description(paths: Sequence[str], include_disabled: bool = False) -> Dic
                 f'{red(f"{schema.source_name}.{schema.table_name}")}: '
                 f"does not have defined description.",
             )
+    ymls = [Path(path) for path in paths]
+    status_code = 0
     return {"status_code": status_code}
 
 
