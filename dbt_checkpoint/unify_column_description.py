@@ -47,7 +47,6 @@ def replace_column_desc(
                 and len(group_with_desc.keys()) > 1  # pragma: no mutate
             ):
                 desc = [f"{key} (count: {value})" for key, value in top_two.items()]
-                result = "\n- ".join(list(desc))  # pragma: no mutate
                 print(
                     f"I can't determine which label should be the default:\n- {result}"
                 )
