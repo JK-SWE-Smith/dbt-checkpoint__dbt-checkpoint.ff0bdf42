@@ -16,26 +16,30 @@ from dbt_checkpoint.utils import get_models
 from dbt_checkpoint.utils import JsonOpenError
 
 
-def check_model_name_contract(
-    paths: Sequence[str],
-    pattern: str,
-    manifest: Dict[str, Any],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+def check_model_name_contract(paths: Sequence[str], pattern: str, manifest:
+    Dict[str, Any], exclude_pattern: str, include_disabled: bool=False) ->int:
+    """TODO: Implement this function"""
+    # Compile the regex pattern
+    regex = re.compile(pattern)
+    exclude_regex = re.compile(exclude_pattern) if exclude_pattern else None
 
+    # Get models from manifest
+    models = get_models(manifest, include_disabled=include_disabled)
+
+    # Check each model
+    status_code = 0
     for model in models:
-        model_name = model.filename
-        if re.match(pattern, model_name) is None:
+        model_name = model.get("name")
+
+        # Check if model name matches the pattern
+        if not regex.match(model_name):
             status_code = 1
-            print(f"{model_name}: model does not match regex pattern {pattern}.")
+            print(f"Model {model_name} does not match pattern {pattern}")
+            continue
+
+        # Check if model name matches exclude pattern
+        if exclude_regex and exclude_regex.match(model_name):
+            continue
 
     return status_code
 
