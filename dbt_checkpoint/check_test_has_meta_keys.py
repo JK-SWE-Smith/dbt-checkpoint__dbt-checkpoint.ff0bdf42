@@ -16,23 +16,17 @@ from dbt_checkpoint.utils import (
 )
 
 
-def has_meta_key(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    meta_keys: Sequence[str],
-    allow_extra_keys: bool,
-) -> Dict[str, Any]:
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
-    filenames = set(sqls.keys())
-    meta_set = set(meta_keys)
-    # if user added schema but did not rerun
-    tests = get_tests(
-        manifest,
-        filenames,
-    )
-    for test in tests:
-        status_code = validate_meta_keys(test, meta_keys, meta_set, allow_extra_keys)
+def has_meta_key(paths: Sequence[str], manifest: Dict[str, Any], meta_keys:
+    Sequence[str], allow_extra_keys: bool) -> Dict[str, Any]:
+    # Get filenames from paths
+    filenames = get_filenames(paths)
+
+    # Get tests from manifest
+    tests = get_tests(manifest, filenames)
+
+    # Validate meta keys for each test
+    status_code = validate_meta_keys(tests, meta_keys, allow_extra_keys, manifest)
+
     return {"status_code": status_code}
 
 
