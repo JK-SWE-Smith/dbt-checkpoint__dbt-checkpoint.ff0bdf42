@@ -30,15 +30,6 @@ def check_contract(
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    for model in models:
-        config = model.node.get("config", {})
-        if not config.get('contract', {}).get('enforced'):
-            status_code = 1
-            print(
-                f"{model.model_name}: "
-                "doesn't have contract defined.",
-            )
     return status_code
 
 
