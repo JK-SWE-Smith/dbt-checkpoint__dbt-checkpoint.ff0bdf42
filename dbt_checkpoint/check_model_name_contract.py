@@ -33,7 +33,7 @@ def check_model_name_contract(
 
     for model in models:
         model_name = model.filename
-        if re.match(pattern, model_name) is None:
+        if re.match(model_name, pattern) is None:
             status_code = 1
             print(f"{model_name}: model does not match regex pattern {pattern}.")
 
