@@ -424,7 +424,6 @@ def get_parent_childs(
     for dep_name, dep_items in deps.items():
         if obj_in_deps(obj, dep_name):
             for node_id in dep_items:
-                node_type = node_id.split(".")[0]
                 if node_type in node_types:
                     if node_type == "test":
                         yield get_test(node_id, manifest)
