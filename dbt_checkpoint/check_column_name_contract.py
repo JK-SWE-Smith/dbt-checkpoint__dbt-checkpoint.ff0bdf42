@@ -42,6 +42,12 @@ def check_column_name_contract(
     for model in models:
         catalog_node = catalog_nodes.get(model.model_id, {})
         if catalog_node:
+            status_code = 1
+            print(
+                f"Unable to find model `{red(model.model_id)}` in catalog file. "
+                f"Make sure you run `dbt docs generate` before executing this hook."
+            )
+        else:
             for col in catalog_node.get('columns', {}).values():
                 col_name = col.get("name")
                 col_type = col.get("type")
@@ -64,13 +70,6 @@ def check_column_name_contract(
                         f"{yellow(col_name)}: name matches regex pattern {yellow(pattern)} "
                         f"and is of type {yellow(col_type)} instead of {yellow(', '.join(dtypes))}."
                     )
-
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
 
     return {"status_code": status_code}
 
