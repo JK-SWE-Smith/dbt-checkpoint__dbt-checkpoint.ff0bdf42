@@ -92,7 +92,7 @@ class SourceSchema:
     filename: str
     source_schema: Dict[str, Any]
     table_schema: Dict[str, Any]
-    prefix: str = "source"
+    prefix: str = ""
 
 
 @dataclass
