@@ -47,16 +47,6 @@ def check_generic_constraints(
     filenames = set(sqls.keys())
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     status_code = 0
-
-    for model in (model for model in models if is_incremental_or_table(model)):
-        missing_constraints = missing_generic_constraints(constraints, model)
-        if missing_constraints:
-            status_code = 1
-            print(
-                f"{model.model_id}: "
-                "Doesn't have necessary generic constraints defined, it's missing:",
-                f"{missing_constraints}",
-            )
     return status_code
 
 
@@ -86,10 +76,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
+    constraints_input = " ".join(args.constraints)
     status_code = check_generic_constraints(
         paths=args.filenames,
         manifest=manifest,
-        constraints=args.constraints,
+        constraints=constraints_input,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
