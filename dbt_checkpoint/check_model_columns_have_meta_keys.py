@@ -22,32 +22,20 @@ from dbt_checkpoint.utils import red
 from dbt_checkpoint.utils import yellow
 
 
-def validate_meta_keys(
-    meta: Sequence[str],
-    meta_set: Set[str],
-    allow_extra_keys: bool,
-    model_name: str,
-    column_name: str,
-) -> int:
-    if allow_extra_keys:
-        diff = not meta_set.issubset(meta)
+def validate_meta_keys(meta: Sequence[str], meta_set: Set[str],
+    allow_extra_keys: bool, model_name: str, column_name: str) -> int:
+    # Check if all required keys are present in meta
+    required_keys_present = meta_set.issubset(set(meta))
+    
+    # If extra keys are not allowed, check that there are no extra keys
+    if not allow_extra_keys:
+        no_extra_keys = set(meta).issubset(meta_set)
     else:
-        diff = not (meta_set == meta)
-    if diff:
-        missing_keys = [meta_key for meta_key in meta_set if meta_key not in meta]
-        extra_keys = [
-            extra_meta_key for extra_meta_key in meta if extra_meta_key not in meta_set
-        ]
-        print(
-            f"{red(model_name)}: "
-            "following column(s) do not have all of the meta keys "
-            "defined and/or unknown keys:\n"
-            f"- Column name: {yellow(column_name)}"
-        )
-        if len(missing_keys) > 0:
-            print(f"  Missing keys: {yellow(', '.join(missing_keys))}")
-        if not allow_extra_keys and len(extra_keys) > 0:
-            print(f"  Unknown extra keys: {yellow(', '.join(extra_keys))}")
+        no_extra_keys = True
+    
+    # Return 0 if valid (all required keys present and no extra keys if not allowed)
+    # Return 1 if invalid
+    if required_keys_present and no_extra_keys:
         return 0
     return 1
 
