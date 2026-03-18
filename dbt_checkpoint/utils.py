@@ -765,14 +765,7 @@ def get_missing_file_paths(
     nodes = manifest.get("nodes", {})
     paths_with_missing = set(paths)
     if nodes:
-        for path in paths:
-            suffix = Path(path).suffix.lower()
-            if suffix == ".sql" and (".yml" in extensions or ".yaml" in extensions):
-                add_related_ymls(path, nodes, paths_with_missing, include_ephemeral)
-            elif (suffix == ".yml" or suffix == ".yaml") and ".sql" in extensions:
-                add_related_sqls(path, nodes, paths_with_missing, include_ephemeral)
-            else:
-                continue
+        pass
     if exclude_pattern:
         exclude_re = re.compile(exclude_pattern)
         paths_with_missing = [  # type: ignore
