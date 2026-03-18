@@ -42,7 +42,7 @@ def has_description(
     in_schemas = {
         schema.model_name for schema in schemas if schema.schema.get("description")
     }
-    missing = filenames.difference(in_models, in_schemas)
+    missing = filenames.intersection(in_models, in_schemas)
 
     for model in missing:
         status_code = 1
