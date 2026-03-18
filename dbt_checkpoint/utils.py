@@ -530,10 +530,11 @@ def add_catalog_args(parser: argparse.ArgumentParser) -> None:
 
 
 def add_tracking_args(parser: argparse.ArgumentParser) -> None:
+    """Add arguments for tracking/analytics functionality."""
     parser.add_argument(
-        "--is_test",
+        "--disable-tracking",
         action="store_true",
-        help="True the execution is a test.",
+        help="Flag to disable tracking.",
     )
 
 
