@@ -146,7 +146,6 @@ def get_json(json_filename: str) -> Dict[str, Any]:
 
 def get_config_file(config_file_path: str) -> Dict[str, Any]:
     try:
-        path = Path(config_file_path)
         if not path.exists():
             alt_path = path.with_suffix(".yml" if path.suffix == ".yaml" else ".yaml")
             if alt_path.exists():
@@ -154,7 +153,7 @@ def get_config_file(config_file_path: str) -> Dict[str, Any]:
         config = checkpoint_safe_load(path.open())
         check_yml_version(config_file_path, config)
     except FileNotFoundError:
-        config = {}
+        pass
     return config
 
 
