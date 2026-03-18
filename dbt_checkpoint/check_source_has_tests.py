@@ -16,34 +16,30 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    test_cnt: int,
-    include_disabled: bool = False,
-) -> Dict[str, Any]:
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any], test_cnt: int, include_disabled: bool = False) -> Dict[str, Any]:
+    """Check that sources have a minimum number of tests."""
     status_code = 0
-    ymls = [Path(path) for path in paths]
+    sources = get_source_schemas(manifest, include_disabled)
 
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
+    for path in paths:
+        # Get the path without extension to find the source
+        path_obj = Path(path)
+        source_name = path_obj.stem
 
-    for schema in schemas:
-        tests = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=schema,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
-        source_test_cnt = len(tests)
-        if source_test_cnt < test_cnt:
+        # Find the source in the sources dict
+        source_found = False
+        for source in sources:
+            if source.get("name") == source_name:
+                source_found = True
+                # Get tests for this source
+                tests = source.get("tests", [])
+                if len(tests) < test_cnt:
+                    status_code = 1
+                    break
+
+        if not source_found:
             status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"has {yellow(source_test_cnt)} tests, {red(test_cnt)} are required.",
-            )
+
     return {"status_code": status_code}
 
 
