@@ -360,13 +360,11 @@ def get_source_schemas(
     yml_files: Sequence[Path], include_disabled: bool = False
 ) -> Generator[SourceSchema, None, None]:
     for yml_file in yml_files:
-        schema = checkpoint_safe_load(yml_file.open())
         for source in schema.get("sources", []):
             if not include_disabled and not source.get("config", {}).get(
                 "enabled", True
             ):
                 continue
-            source_name = source.get("name")
             tables = source.pop("tables", [])
             for table in tables:
                 table_name = table.get("name")
