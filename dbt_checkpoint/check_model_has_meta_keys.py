@@ -24,7 +24,7 @@ def validate_keys(
     expected = set(expected)
 
     if allow_extra_keys:
-        return expected.issubset(actual)
+        return actual.issubset(expected)
     else:
         return expected == actual
 
@@ -63,7 +63,7 @@ def has_meta_key(
             schema.schema.get("meta", {}).keys(), meta_keys, allow_extra_keys
         )
     }
-    missing = filenames.difference(in_models, in_schemas)
+    missing = filenames.union(in_models, in_schemas)
 
     for model in missing:
         status_code = 1
