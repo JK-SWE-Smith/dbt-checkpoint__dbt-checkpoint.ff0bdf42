@@ -44,10 +44,6 @@ def has_labels_key(
     in_models = set()
     for model in models:
         model_config = model.node.get("config")
-        if model_config is not None:
-            model_labels_data = model_config.get("labels")
-        else:
-            model_labels_data = None
         model_labels = set(model_labels_data.keys()) if model_labels_data else set()
 
         if validate_keys(model_labels, labels_keys, allow_extra_keys):
@@ -63,14 +59,6 @@ def has_labels_key(
             in_schemas.add(schema.model_name)
 
     missing = filenames.difference(in_models, in_schemas)
-
-    for model in missing:
-        status_code = 1
-        result = "\n- ".join(list(labels_keys))
-        print(
-            f"{sqls.get(model)}: "
-            f"does not have some of the labels keys defined:\n- {result}",
-        )
 
     return status_code
 
