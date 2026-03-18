@@ -40,83 +40,66 @@ def check_child_parent_cnt(
             req_cnt = required.get("cnt")
             req_operator = required.get("operator", operator.lt)
             req_type = required.get("type")  # pragma: no mutate
-            if req_cnt and req_operator(real_value, req_cnt):
-                status_code = 1
-                print(
-                    f"{schema.source_name}.{schema.table_name}: "
-                    f"has {real_value} {req_type}, but {req_type} {req_cnt}"
-                    f"is/are required.",
-                )
 
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
+    parser = add_default_args(parser)
 
     parser.add_argument(
-        "--min-child-cnt",
+        "--required-cnt",
         type=int,
-        default=0,
-        help="Minimal number of child relations.",
+        help="Minimum number of parents/children required.",
     )
-
     parser.add_argument(
-        "--max-child-cnt",
-        type=int,
-        help="Miximal number of child relations.",
+        "--operator",
+        choices=["lt", "le", "eq", "ge", "gt"],
+        default="lt",
+        help="Operator to compare the count with.",
+    )
+    parser.add_argument(
+        "--type",
+        choices=["parents", "children"],
+        default="parents",
+        help="Type of relationship to check.",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled nodes.",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
+
+    operators = {
+        "lt": operator.lt,
+        "le": operator.le,
+        "eq": operator.eq,
+        "ge": operator.ge,
+        "gt": operator.gt,
+    }
 
     required_cnt = [
         {
-            "operator": operator.lt,
-            "type": "min",
-            "dep": "childs",
-            "cnt": args.min_child_cnt,
-        },
-        {
-            "operator": operator.gt,
-            "type": "max",
-            "dep": "childs",
-            "cnt": args.max_child_cnt,
-        },
+            "cnt": args.required_cnt,
+            "operator": operators.get(args.operator, operator.lt),
+            "type": args.type,
+        }
     ]
 
-    start_time = time.time()
-    hook_properties = check_child_parent_cnt(
-        paths=args.filenames,
+    status_code = check_child_parent_cnt(
+        paths=args.paths,
         manifest=manifest,
         required_cnt=required_cnt,
         include_disabled=args.include_disabled,
     )
 
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has a specific number (max/min) "
-            "of childs.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    return status_code.get("status_code", 1)
 
 
 if __name__ == "__main__":
