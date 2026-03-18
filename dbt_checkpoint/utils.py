@@ -408,7 +408,6 @@ def obj_in_deps(obj: Any, dep_name: str) -> bool:
 def get_test(node_id: str, manifest: Dict[str, Any]) -> Test:
     test_node = manifest.get("nodes", {}).get(node_id)
     test_type = "data" if "data" in test_node.get("tags", []) else "schema"
-    test_name = test_node.get("test_metadata", {}).get("name") or "data"
     return Test(
         test_id=node_id,
         test_type=test_type,
