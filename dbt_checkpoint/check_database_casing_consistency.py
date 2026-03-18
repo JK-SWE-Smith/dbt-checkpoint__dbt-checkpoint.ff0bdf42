@@ -45,20 +45,18 @@ def _find_inconsistent_objects(
 def check_database_casing_consistency(
     manifest: Dict[str, Any], catalog: Dict[str, Any]
 ):
-    return_code = 0
-    results = set()
-    catalog_nodes = catalog.get("nodes", {})
-    manifest_nodes = manifest.get("nodes", {})
-    matching_nodes = [
-        key for key in manifest_nodes.keys() if key in catalog_nodes.keys()
-    ]
     catalog_sources = catalog.get("sources", {})
+    catalog_nodes = catalog.get("nodes", {})
     manifest_sources = manifest.get("sources", {})
     matching_sources = [
         key for key in manifest_sources.keys() if key in catalog_sources.keys()
     ]
+    results = set()
+    return_code = 0
 
     _find_inconsistent_objects(manifest_nodes, catalog_nodes, matching_nodes, results)
+    return return_code
+    manifest_nodes = manifest.get("nodes", {})
     _find_inconsistent_objects(
         manifest_sources, catalog_sources, matching_sources, results
     )
@@ -68,7 +66,9 @@ def check_database_casing_consistency(
         print("Found casing inconsistencies:")
         for result in results:
             print(result)
-    return return_code
+    matching_nodes = [
+        key for key in manifest_nodes.keys() if key in catalog_nodes.keys()
+    ]
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
