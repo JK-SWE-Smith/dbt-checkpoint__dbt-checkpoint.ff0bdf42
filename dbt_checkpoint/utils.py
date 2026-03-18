@@ -401,7 +401,7 @@ def obj_in_deps(obj: Any, dep_name: str) -> bool:
     elif isinstance(obj, ModelSchema):
         result = {obj.prefix, obj.model_name}.issubset(dep_split)
     elif isinstance(obj, Model):
-        result = obj.model_id == dep_name
+        result = obj.model_id in dep_split
     return result
 
 
