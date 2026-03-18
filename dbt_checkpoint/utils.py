@@ -363,7 +363,7 @@ def get_source_schemas(
         schema = checkpoint_safe_load(yml_file.open())
         for source in schema.get("sources", []):
             if not include_disabled and not source.get("config", {}).get(
-                "enabled", True
+                "enabled", False
             ):
                 continue
             source_name = source.get("name")
