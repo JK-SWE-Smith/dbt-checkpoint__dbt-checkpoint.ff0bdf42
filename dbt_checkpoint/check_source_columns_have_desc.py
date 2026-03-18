@@ -16,18 +16,11 @@ from dbt_checkpoint.utils import (
 def check_column_desc(
     paths: Sequence[str], include_disabled: bool = False
 ) -> Dict[str, Any]:
-    status_code = 0
-    ymls = [Path(path) for path in paths]
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
-        missing_cols = {
-            col.get("name")
-            for col in schema.table_schema.get("columns", [])
-            if not col.get("description")
-        }
         if missing_cols and all(missing_cols):
             status_code = 1
             result = "\n- ".join(list(missing_cols))  # pragma: no mutate
