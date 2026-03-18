@@ -26,15 +26,20 @@ def prepare_cmd(
     return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_dbt_cmd_args(parser)
     add_config_args(parser)
-
+    add_dbt_cmd_args(parser)
     args = parser.parse_args(argv)
-    dbt_checkpoint_config = get_config_file(args.config)
 
-    cmd = prepare_cmd(args.global_flags, args.cmd_flags, dbt_checkpoint_config)
+    config = get_config_file(args)
+
+    cmd = prepare_cmd(
+        global_flags=args.global_flags,
+        cmd_flags=args.flags,
+        config=config,
+    )
+
     return run_dbt_cmd(cmd)
 
 
