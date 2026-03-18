@@ -51,6 +51,13 @@ def check_source_columns(
         schema_id = frozenset([schema.source_name, schema.table_name])
         catalog_node = catalog_nodes.get(schema_id, {})
         if catalog_node:
+            status_code = 1
+            print(
+                f"Unable to find source `{schema.source_name}.{schema.table_name}` "
+                f"in catalog file. Make sure you run `dbt docs generate` before "
+                f"executing this hook."
+            )
+        else:
             schema_only, catalog_only = compare_source_columns(
                 catalog_columns=catalog_node.get("columns", {}),
                 schema_columns=schema.table_schema.get("columns", []),
@@ -83,13 +90,6 @@ def check_source_columns(
                         schema_path=schema.filename,
                     )
                 )
-        else:
-            status_code = 1
-            print(
-                f"Unable to find source `{schema.source_name}.{schema.table_name}` "
-                f"in catalog file. Make sure you run `dbt docs generate` before "
-                f"executing this hook."
-            )
     return {"status_code": status_code}
 
 
