@@ -521,6 +521,7 @@ def add_catalog_args(parser: argparse.ArgumentParser) -> None:
         "--catalog",
         type=str,
         default=DEFAULT_CATALOG_PATH,
+        required=True,
         help="""Location of catalog.json file. Usually target/catalog.json.
         dbt uses this file to render information like column types and table
         statistics into the docs site. In pre-commit-dbt is used for columns
