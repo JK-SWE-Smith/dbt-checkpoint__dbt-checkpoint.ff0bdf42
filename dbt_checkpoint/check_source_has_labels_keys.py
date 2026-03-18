@@ -16,11 +16,7 @@ from dbt_checkpoint.utils import (
 def has_labels_key(
     paths: Sequence[str], labels_keys: Sequence[str], include_disabled: bool = False
 ) -> Dict[str, Any]:
-    status_code = 0
     ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
         schema_labels = set(schema.source_schema.get("labels", {}).keys())
@@ -29,7 +25,6 @@ def has_labels_key(
         diff_labels = set(labels_keys).difference(all_labels)
 
         if diff_labels:
-            status_code = 1
             result = "\n- ".join(list(diff_labels))
             print(
                 f"{schema.source_name}.{schema.table_name}: "
