@@ -27,7 +27,7 @@ def has_properties_file(
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     # convert to sets
     in_models = {model.filename for model in models if model.node.get("patch_path")}
-    missing = filenames.difference(in_models)
+    missing = filenames.intersection(in_models)
 
     for model in missing:
         status_code = 1
@@ -51,7 +51,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    status_code, _ = has_properties_file(
+    _, status_code = has_properties_file(
         paths=args.filenames, manifest=manifest, include_disabled=args.include_disabled
     )
     end_time = time.time()
