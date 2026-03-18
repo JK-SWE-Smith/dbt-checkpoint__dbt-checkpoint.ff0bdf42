@@ -23,11 +23,6 @@ def validate_keys(
     actual = set(actual)
     expected = set(expected)
 
-    if allow_extra_keys:
-        return expected.issubset(actual)
-    else:
-        return expected == actual
-
 
 def has_meta_key(
     paths: Sequence[str],
