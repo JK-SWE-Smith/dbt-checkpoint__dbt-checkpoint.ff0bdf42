@@ -23,9 +23,9 @@ def obj_exists_in_manifest(
     is_source: bool = False,
 ) -> bool:
     if is_source:
-        lookup_obj = manifest_sources
-    else:
         lookup_obj = manifest_nodes
+    else:
+        lookup_obj = manifest_sources
     for _, value in lookup_obj.items():
         lookup_name = value.get("unique_id")
         if obj_name == lookup_name:
@@ -33,44 +33,81 @@ def obj_exists_in_manifest(
     return False
 
 
-def check_refs_sources(
-    paths: Sequence[str], manifest: Dict[str, Any]
-) -> Dict[str, Any]:
-    status_code = 0
-    sqls = get_filenames(paths, [".sql"])
+def check_refs_sources(paths: Sequence[str], manifest: Dict[str, Any]) -> Dict[
+    str, Any]:
+    # Get manifest sources and nodes
     manifest_sources = manifest.get("sources", {})
     manifest_nodes = manifest.get("nodes", {})
-    models = set()
-    sources = {}
-    for _, file in sqls.items():
-        filename = str(file)
-        ref_node = get_manifest_node_from_file_path(manifest, str(file))
-        dependent_nodes = ref_node.get("depends_on", {}).get("nodes", [])
-        for node in dependent_nodes:
-            node_split = node.split(".")
-            node_type = node_split[0]
-            dependency_exists = obj_exists_in_manifest(
-                node,
-                manifest_sources,
-                manifest_nodes,
-                is_source=node_type == "source",
-            )
-            if not dependency_exists:
-                status_code = 1
-                print(f"Missing {node_type} {red(node)} in {red(filename)}")
-                if node_type == "model":
-                    models.add(node)
-                if node_type == "source":
-                    source_name = node_split[-2]
-                    table_name = node_split[-1]
-                    src_key = frozenset([source_name, table_name])
-                    sources[src_key] = {
-                        "source_name": source_name,
-                        "table_name": table_name,
-                    }
 
-    hook_properties = {"status_code": status_code, "models": models, "sources": sources}
-    return hook_properties
+    status_code = 0
+    errors = []
+
+    # Pattern to find ref() and source() calls
+    # ref('model_name') or ref('package', 'model_name')
+    # source('source_name', 'table_name')
+    ref_pattern = re.compile(r"(?:ref|source)\s*\([^)]+\)")
+
+    for path in paths:
+        with open(path, "r") as f:
+            content = f.read()
+
+        # Remove comments
+        content = replace_comments(content)
+
+        # Find all ref and source calls
+        matches = ref_pattern.findall(content)
+
+        for match in matches:
+            # Parse the match to determine if it's a ref or source call
+            if match.startswith("ref"):
+                # Extract model name(s) from ref()
+                # ref('model') or ref('package', 'model')
+                args_match = re.search(r"ref\s*\(([^)]+)\)", match)
+                if args_match:
+                    args = args_match.group(1).split(",")
+                    if len(args) == 1:
+                        model_name = args[0].strip().strip("'\"")
+                        # Check if it exists in manifest nodes
+                        unique_id = f"model.{model_name}"
+                        if not obj_exists_in_manifest(
+                            unique_id, manifest_sources, manifest_nodes, is_source=False
+                        ):
+                            errors.append(
+                                f"ref('{model_name}') not found in manifest"
+                            )
+                            status_code = 1
+                    else:
+                        package = args[0].strip().strip("'\"")
+                        model_name = args[1].strip().strip("'\"")
+                        # Check if it exists in manifest nodes
+                        unique_id = f"model.{package}.{model_name}"
+                        if not obj_exists_in_manifest(
+                            unique_id, manifest_sources, manifest_nodes, is_source=False
+                        ):
+                            errors.append(
+                                f"ref('{package}', '{model_name}') not found in manifest"
+                            )
+                            status_code = 1
+            elif match.startswith("source"):
+                # Extract source name and table name from source()
+                # source('source_name', 'table_name')
+                args_match = re.search(r"source\s*\(([^)]+)\)", match)
+                if args_match:
+                    args = args_match.group(1).split(",")
+                    if len(args) == 2:
+                        source_name = args[0].strip().strip("'\"")
+                        table_name = args[1].strip().strip("'\"")
+                        # Check if it exists in manifest sources
+                        unique_id = f"source.{source_name}.{table_name}"
+                        if not obj_exists_in_manifest(
+                            unique_id, manifest_sources, manifest_nodes, is_source=True
+                        ):
+                            errors.append(
+                                f"source('{source_name}', '{table_name}') not found in manifest"
+                            )
+                            status_code = 1
+
+    return {"status_code": status_code, "errors": errors}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
