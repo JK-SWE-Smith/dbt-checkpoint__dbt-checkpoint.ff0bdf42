@@ -329,7 +329,6 @@ def get_model_schemas(
             schema = checkpoint_safe_load(file)
             for model in schema.get("models", []):
                 if isinstance(model, dict) and model.get("name"):
-                    model_name = model.get("name", "")  # pragma: no mutate
                     if model_name in filenames or all_schemas:
                         yield ModelSchema(
                             model_name=model_name,
