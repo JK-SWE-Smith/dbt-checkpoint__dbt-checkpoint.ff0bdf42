@@ -26,35 +26,37 @@ def _replace_desc(path: Path, column_name: str, description: str) -> None:
         )
 
 
-def replace_column_desc(
-    paths: Sequence[str], ignore: Optional[Sequence[str]]
-) -> Dict[str, Any]:
-    status_code = 0
-    grouped = get_grouped(paths, ignore)
+def replace_column_desc(paths: Sequence[str], ignore: Optional[Sequence[str]]) -> Dict[str, Any]:
+    """TODO: Implement this function"""
+    # Get grouped columns (columns with same name across models)
+    grouped = get_grouped(paths)
 
-    for name, grps in grouped:
-        groups = list(grps)
-        group_cnt = Counter([group.description for group in groups])
-        if len(group_cnt.keys()) > 1:
-            status_code = 1
-            group_with_desc = Counter(
-                [group.description for group in groups if group.description]
-            )
-            top_two = dict(group_with_desc.most_common(2))  # pragma: no mutate
-            top_desc = group_with_desc.most_common(1)[0][0]  # pragma: no mutate
-            if (
-                len(set(top_two.values())) == 1
-                and len(group_with_desc.keys()) > 1  # pragma: no mutate
-            ):
-                desc = [f"{key} (count: {value})" for key, value in top_two.items()]
-                result = "\n- ".join(list(desc))  # pragma: no mutate
-                print(
-                    f"I can't determine which label should be the default:\n- {result}"
-                )
-            else:
-                for group in groups:
-                    if group.description != top_desc:
-                        _replace_desc(group.file, name, top_desc)
+    # Convert ignore to a set for faster lookup
+    ignore_set = set(ignore) if ignore else set()
+
+    status_code = 0
+
+    # For each column name group
+    for column_name, columns in grouped.items():
+        # Skip ignored columns
+        if column_name in ignore_set:
+            continue
+
+        # Get the most common description for this column
+        descriptions = [
+            col.get("description", "") for col in columns if col.get("description")
+        ]
+        if not descriptions:
+            continue
+
+        # Use the most common description (mode)
+        most_common_desc = Counter(descriptions).most_common(1)[0][0]
+
+        # Replace description in all files for this column
+        for col in columns:
+            path = col.get("path")
+            if path:
+                _replace_desc(Path(path), column_name, most_common_desc)
 
     return {"status_code": status_code}
 
