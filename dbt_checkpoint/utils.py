@@ -755,33 +755,55 @@ def _discover_prop_files(model_path):  # type: ignore
     return Path().glob(f"**/{model_path}")
 
 
-def get_missing_file_paths(
-    paths: Sequence[str],
-    manifest: Dict[Any, Any] = {},
-    include_ephemeral: bool = False,
-    extensions: Sequence[str] = [".sql", ".yml", ".yaml"],
-    exclude_pattern: str = "",
-) -> Set[str]:
+def get_missing_file_paths(paths: Sequence[str], manifest: Dict[Any, Any]={
+    }, include_ephemeral: bool=False, extensions: Sequence[str]=['.sql',
+    '.yml', '.yaml'], exclude_pattern: str='') ->Set[str]:
+    """TODO: Implement this function"""
+    # Get all files from the given paths with the specified extensions
+    existing_files = get_filenames(paths, extensions)
+    existing_filenames = set(existing_files.keys())
+    
+    # If manifest is empty, return empty set
+    if not manifest:
+        return set()
+    
+    # Get all model, macro, seed, snapshot filenames from manifest
+    manifest_filenames = set()
+    
+    # Get model filenames
+    for model in get_models(manifest, set(), include_ephemeral):
+        manifest_filenames.add(model.filename)
+    
+    # Get macro filenames
+    macros = manifest.get("macros", {})
+    for key in macros:
+        split_key = key.split(".")
+        if split_key[0] == "macro":
+            manifest_filenames.add(split_key[-1])
+    
+    # Get seed filenames
     nodes = manifest.get("nodes", {})
-    paths_with_missing = set(paths)
-    if nodes:
-        for path in paths:
-            suffix = Path(path).suffix.lower()
-            if suffix == ".sql" and (".yml" in extensions or ".yaml" in extensions):
-                add_related_ymls(path, nodes, paths_with_missing, include_ephemeral)
-            elif (suffix == ".yml" or suffix == ".yaml") and ".sql" in extensions:
-                add_related_sqls(path, nodes, paths_with_missing, include_ephemeral)
-            else:
-                continue
+    for key, node in nodes.items():
+        split_key = key.split(".")
+        if split_key[0] == "seed":
+            manifest_filenames.add(split_key[-1])
+    
+    # Get snapshot filenames
+    for snapshot in get_snapshots(manifest, set()):
+        manifest_filenames.add(snapshot.filename)
+    
+    # Find missing files (in manifest but not on disk)
+    missing_files = manifest_filenames - existing_filenames
+    
+    # Apply exclude pattern if provided
     if exclude_pattern:
-        exclude_re = re.compile(exclude_pattern)
-        paths_with_missing = [  # type: ignore
-            filename
-            for filename in paths_with_missing
-            if not exclude_re.search(filename)
-        ]
-    file_paths_with_missing = [p for p in paths_with_missing if not os.path.isdir(p)]
-    return file_paths_with_missing
+        compiled_pattern = re.compile(exclude_pattern)
+        missing_files = {
+            f for f in missing_files 
+            if not compiled_pattern.search(f)
+        }
+    
+    return missing_files
 
 
 def red(string: Optional[Any]) -> str:
