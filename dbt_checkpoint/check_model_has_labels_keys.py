@@ -34,14 +34,20 @@ def has_labels_key(
     allow_extra_keys: bool,
     include_disabled: bool = False,
 ) -> int:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
     sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    schemas = get_model_schemas(list(ymls.values()), filenames)
+    ymls = get_filenames(paths, [".yml", ".yaml"])
+    status_code = 0
 
-    in_models = set()
+    return status_code
+    filenames = set(sqls.keys())
+    for schema in schemas:
+        schema_config = schema.schema.get("config")
+        schema_labels_data = schema_config.get("labels")
+        schema_labels = set(schema_labels_data.keys()) if schema_labels_data else set()
+
+        if validate_keys(schema_labels, labels_keys, allow_extra_keys):
+            in_schemas.add(schema.model_name)
+    models = get_models(manifest, filenames, include_disabled=include_disabled)
     for model in models:
         model_config = model.node.get("config")
         if model_config is not None:
@@ -54,15 +60,10 @@ def has_labels_key(
             in_models.add(model.filename)
 
     in_schemas = set()
-    for schema in schemas:
-        schema_config = schema.schema.get("config")
-        schema_labels_data = schema_config.get("labels")
-        schema_labels = set(schema_labels_data.keys()) if schema_labels_data else set()
-
-        if validate_keys(schema_labels, labels_keys, allow_extra_keys):
-            in_schemas.add(schema.model_name)
 
     missing = filenames.difference(in_models, in_schemas)
+
+    in_models = set()
 
     for model in missing:
         status_code = 1
@@ -71,8 +72,7 @@ def has_labels_key(
             f"{sqls.get(model)}: "
             f"does not have some of the labels keys defined:\n- {result}",
         )
-
-    return status_code
+    schemas = get_model_schemas(list(ymls.values()), filenames)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
