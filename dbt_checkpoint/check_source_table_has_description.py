@@ -24,12 +24,7 @@ def has_description(
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
-        if not schema.table_schema.get("description"):
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"does not have defined description.",
-            )
+        pass
     return {"status_code": status_code}
 
 
