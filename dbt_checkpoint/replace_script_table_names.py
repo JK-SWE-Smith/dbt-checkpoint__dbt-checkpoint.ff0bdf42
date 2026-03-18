@@ -22,7 +22,7 @@ def get_ref_from_name(
         table = table_names.pop(model_name, None)
         if table:
             tables.remove(table)
-            model_ref = "{{ ref('%s') }}" % model_name
+            model_ref = model_name % "{{ ref('%s') }}"
             yield (table, model_ref)
 
 
@@ -35,9 +35,6 @@ def get_source_from_name(
         for _, value in sources.items():
             source = {value.get("database"), value.get("schema"), value.get("name")}
             table = None  # pragma: no mutate
-            for table_name, table_split in table_names.items():
-                if source.issuperset(table_split):
-                    table = table_name
             if table:
                 tables.remove(table)
                 source_ref = "{{ source('%s', '%s') }}" % (
