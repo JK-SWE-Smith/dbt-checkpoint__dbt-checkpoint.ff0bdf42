@@ -11,43 +11,74 @@ from dbt_checkpoint.tracking import dbtCheckpointTracking
 from dbt_checkpoint.utils import JsonOpenError, add_default_args, get_dbt_manifest
 
 
-def create_missing_sources(
-    sources: Dict[FrozenSet[str], Dict[str, str]], output_path: str
-) -> Dict[str, Any]:
-    status_code = 0
-    if sources:
-        status_code = 1
-        for _, source in sources.items():
-            source_name = source.get("source_name")
-            table_name = source.get("table_name")
-            path = Path(output_path)
-            # is file and exists
-            if path.is_file():
-                schema = safe_load(path.open())
-                schema_sources = schema.get("sources", [])
-                seen = False  # pragma: no mutate
-                for schema_source in schema_sources:
-                    if schema_source.get("name") == source_name:
-                        seen = True
-                        tables = schema_source.setdefault("tables", [])
-                        tables.append({"name": table_name})
-                if not seen:  # pragma: no mutate
-                    print(
-                        f"Source `{source_name}` does not "
-                        f"exists in `{output_path}`. Please create it "
-                        f"before adding tables."
-                    )
-                with open(path, "w") as f:
-                    print(f"Generating missing source `{source_name}.{table_name}`.")
-                    dump(schema, f, default_flow_style=False, sort_keys=False)
-            else:
-                print(
-                    f"Path `{output_path}` does not exists. "
-                    f"Please create this file or change path."
-                )
-                return {"status_code": status_code}
+def create_missing_sources(sources: Dict[FrozenSet[str], Dict[str, str]],
+    output_path: str) -> Dict[str, Any]:
+    """Create missing sources in the schema.yml file."""
+    # Read existing schema file or create empty structure
+    if os.path.exists(output_path):
+        with open(output_path, "r") as f:
+            schema_data = safe_load(f) or {}
+    else:
+        schema_data = {}
 
-    return {"status_code": status_code}
+    # Ensure schema_data has the correct structure
+    if not isinstance(schema_data, dict):
+        schema_data = {}
+
+    # Get existing sources
+    existing_sources = schema_data.get("sources", [])
+
+    # Track which source combinations we already have
+    existing_source_keys = set()
+    for source in existing_sources:
+        if isinstance(source, dict):
+            source_name = source.get("name", "")
+            tables = source.get("tables", [])
+            for table in tables:
+                if isinstance(table, dict):
+                    table_name = table.get("name", "")
+                    if source_name and table_name:
+                        existing_source_keys.add(frozenset({source_name, table_name}))
+
+    # Identify missing sources
+    missing_sources = []
+    for source_key, source_info in sources.items():
+        if source_key not in existing_source_keys:
+            missing_sources.append((source_key, source_info))
+
+    # Add missing sources to schema
+    for source_key, source_info in missing_sources:
+        source_key_list = list(source_key)
+        source_name = source_info.get("name", source_key_list[0] if source_key_list else "")
+        table_name = source_info.get("table_name", source_key_list[1] if len(source_key_list) > 1 else "")
+
+        # Find or create the source entry
+        source_entry = None
+        for s in existing_sources:
+            if s.get("name") == source_name:
+                source_entry = s
+                break
+
+        if source_entry is None:
+            source_entry = {"name": source_name, "tables": []}
+            existing_sources.append(source_entry)
+
+        # Add the table if it doesn't exist
+        table_exists = any(
+            t.get("name") == table_name
+            for t in source_entry.get("tables", [])
+        )
+        if not table_exists:
+            table_entry = {"name": table_name}
+            source_entry["tables"].append(table_entry)
+
+    # Write back to file
+    schema_data["sources"] = existing_sources
+
+    with open(output_path, "w") as f:
+        dump(schema_data, f, default_flow_style=False)
+
+    return {"status_code": 0 if not missing_sources else 1}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
