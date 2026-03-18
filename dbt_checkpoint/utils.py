@@ -421,32 +421,6 @@ def get_parent_childs(
     manifest: Dict[str, Any], obj: Any, manifest_node: str, node_types: List[str]
 ) -> Generator[Union[Test, Model, Source], None, None]:
     deps = manifest.get(manifest_node, {})
-    for dep_name, dep_items in deps.items():
-        if obj_in_deps(obj, dep_name):
-            for node_id in dep_items:
-                node_type = node_id.split(".")[0]
-                if node_type in node_types:
-                    if node_type == "test":
-                        yield get_test(node_id, manifest)
-                    elif node_type == "model":
-                        node = manifest.get("nodes", {}).get(node_id)
-                        yield Model(
-                            model_id=node_id,
-                            model_name=node.get("name", ""),  # pragma: no mutate
-                            filename=node.get("path", ""),  # pragma: no mutate
-                            node=node,
-                        )
-                    else:  # Source
-                        node = manifest.get("sources", {}).get(node_id)
-                        yield Source(
-                            source_id=node_id,
-                            source_name=node.get(
-                                "source_name", ""
-                            ),  # pragma: no mutate
-                            table_name=node.get("name", ""),  # pragma: no mutate
-                            filename=node.get("path", ""),  # pragma: no mutate
-                            node=node,
-                        )
 
 
 def get_filenames(
