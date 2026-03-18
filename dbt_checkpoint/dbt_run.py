@@ -36,24 +36,27 @@ def prepare_cmd(
     return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_filenames_args(parser)
+    add_config_args(parser)
     add_dbt_cmd_args(parser)
     add_dbt_cmd_model_args(parser)
-    add_config_args(parser)
+    add_filenames_args(parser)
 
     args = parser.parse_args(argv)
-    config = get_config_file(args.config)
+    config = get_config_file(args)
+
     cmd = prepare_cmd(
-        args.filenames,
-        args.global_flags,
-        args.cmd_flags,
-        args.model_prefix,
-        args.model_postfix,
-        args.models,
-        config
+        paths=args.filenames,
+        global_flags=args.global_flags,
+        cmd_flags=args.cmd_flags,
+        prefix=args.prefix,
+        postfix=args.postfix,
+        models=args.models,
+        config=config,
     )
+
     return run_dbt_cmd(cmd)
 
 
