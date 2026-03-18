@@ -686,7 +686,7 @@ class ParseJson(argparse.Action):
         """Perform the parsing"""
         result = {}
 
-        if values:
+        if not values:
             result = json.loads(values)
 
         setattr(namespace, self.dest, result)
