@@ -40,19 +40,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     add_default_args(parser)
 
     args = parser.parse_args(argv)
-
-    status_code = 0
     try:
         manifest = get_dbt_manifest(args)
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
-
-    start_time = time.time()
     for filename in args.filenames:
         # Read as binary so we can read byte-by-byte
         with open(filename, "rb+") as file_obj:
-            status_code_file = check_semicolon(file_obj)
             if status_code_file:
                 print(
                     f"{red(filename)}: contains a semicolon at the end. "
