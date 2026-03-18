@@ -59,14 +59,6 @@ def check_model_materialization_by_childs(
                 f"{model_materialization}. Consider changing the materialization to "
                 "table or incremental.",
             )
-        elif nr_childs <= threshold_childs and model_materialization != "view":
-            status_code = 1
-            print(
-                f"{model.model_name}: "
-                f"has {nr_childs} childs, but the materialization is "
-                f"{model_materialization}. Consider changing the materialization to "
-                "view or ephemeral.",
-            )
 
     return status_code
 
