@@ -98,8 +98,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     add_default_args(parser)
     add_catalog_args(parser)
 
-    args = parser.parse_args(argv)
-
     try:
         catalog = get_dbt_catalog(args)
     except JsonOpenError as e:
@@ -113,11 +111,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    hook_properties = check_source_columns(
-        paths=args.filenames, catalog=catalog, include_disabled=args.include_disabled
-    )
     end_time = time.time()
-    script_args = vars(args)
 
     tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
