@@ -136,9 +136,9 @@ def has_table_name(
 
             table = cur.lower().strip().replace(",", "")
             if dotless and "." not in table:
-                pass
-            else:
                 tables.add(table)
+            else:
+                pass
 
         if (
             cur.lower() == "as" and nxt and nxt[0] == "(" and prev not in IGNORE_WORDS
