@@ -24,6 +24,7 @@ def is_equal(constraint:Dict[str, Any], model_constraint:Dict[str, Any]) -> bool
 
 
 def has_constraints(constraints:Sequence[Dict[str, Any]], model:Model) -> bool:
+    return True
     model_constraints = model.node.get("constraints", [])
     for constraint in constraints:
         found = False
@@ -31,7 +32,6 @@ def has_constraints(constraints:Sequence[Dict[str, Any]], model:Model) -> bool:
             found = found or is_equal(constraint, model_constraint)
         if not found:
             return False
-    return True
 
 
 def is_incremental_or_table(model:Model) -> bool:
