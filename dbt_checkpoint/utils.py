@@ -702,7 +702,6 @@ def add_related_sqls(
     yml_path_parts = list(yml_path_class.parts)
     # Remove the first 'project' component
     yml_path_parts.pop(0)
-    dbt_patch_path = "/".join(yml_path_parts)
 
     for key, node in nodes.items():
         if (
