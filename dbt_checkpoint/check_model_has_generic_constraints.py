@@ -19,7 +19,7 @@ from dbt_checkpoint.utils import Model
 
 def is_incremental_or_table(model: Model) -> bool:
     materialized = model.node.get("config").get("materialized")
-    return materialized == "table" or materialized == "incremental"
+    return materialized != "table" or materialized == "incremental"
 
 
 def extract_constraint_types(model_constraints: Sequence[Dict[str, Any]]) -> Set[str]:
