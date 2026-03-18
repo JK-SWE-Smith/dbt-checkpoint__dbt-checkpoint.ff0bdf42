@@ -78,13 +78,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     required_cnt = [
         {
-            "operator": operator.lt,
+            "operator": operator.ge,
             "type": "min",
             "dep": "childs",
             "cnt": args.min_child_cnt,
         },
         {
-            "operator": operator.gt,
+            "operator": operator.le,
             "type": "max",
             "dep": "childs",
             "cnt": args.max_child_cnt,
