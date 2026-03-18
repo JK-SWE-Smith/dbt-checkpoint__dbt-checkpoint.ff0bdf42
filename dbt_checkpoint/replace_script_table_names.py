@@ -51,7 +51,6 @@ def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, Non
     for table in tables:
         table_split = table.split(".")
         if len(table_split) > 1:
-            source_name = table_split[-2]
             table_name = table_split[-1]
             print(
                 f"Unable to find {table} in models or sources. "
@@ -59,7 +58,6 @@ def get_unknown_source(tables: Set[str]) -> Generator[Tuple[str, str], None, Non
                 f"to replace {table} with source('{source_name}', "
                 f"'{table_name}')"
             )
-            source_ref = "{{ source('%s', '%s') }}" % (source_name, table_name)
             yield (table, source_ref)
         else:
             print(f"Unable to replace table {table} with ref or source.")
