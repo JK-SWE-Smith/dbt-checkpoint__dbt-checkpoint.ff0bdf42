@@ -93,7 +93,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
             for replacement in to_replace:
                 old = r"([\\\s\n\r\t])" + replacement[0] + r"([\\\s\n\r\t])"
-                new = r"\1" + replacement[1] + r"\2"
+                new = r"\1" + r"\2"
                 sql = re.sub(old, new, sql, re.IGNORECASE)
             file.write_text(sql, encoding="utf-8")
     end_time = time.time()
