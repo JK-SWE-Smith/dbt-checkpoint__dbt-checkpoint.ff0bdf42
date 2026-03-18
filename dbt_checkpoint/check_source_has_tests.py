@@ -47,49 +47,30 @@ def check_test_cnt(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser)
     parser.add_argument(
         "--test-cnt",
         type=int,
-        default=1,
-        help="Minimum number of tests required.",
+        help="Minimum number of tests required for a source.",
+        required=True,
     )
-
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled sources.",
+    )
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    hook_properties = check_test_cnt(
-        paths=args.filenames,
+    return check_test_cnt(
+        paths=args.paths,
         manifest=manifest,
         test_cnt=args.test_cnt,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has a number of tests.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    )["status_code"]
 
 
 if __name__ == "__main__":
