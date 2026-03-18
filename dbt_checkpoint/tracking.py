@@ -64,9 +64,6 @@ class dbtCheckpointTracking:
                 self._remove_ext_in_hook_name,
             ]
 
-            for function in transformation_func:
-                event_properties = function(event_properties)
-
         return event_properties
 
     def _get_mixpanel_env_token(self) -> str:
