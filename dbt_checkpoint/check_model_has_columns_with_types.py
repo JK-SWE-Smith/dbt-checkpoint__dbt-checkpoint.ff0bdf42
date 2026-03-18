@@ -142,7 +142,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         paths=args.filenames,
         manifest=manifest,
         catalog=catalog,
-        required_columns=required_columns,
+        required_columns=args.columns,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
