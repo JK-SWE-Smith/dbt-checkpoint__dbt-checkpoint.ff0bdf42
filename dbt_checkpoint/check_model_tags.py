@@ -41,7 +41,7 @@ def validate_tags(
 
         if has_any_tags:
             # check if model has at least one tag in the provided tags list
-            if not any(valid_tag in model_tags for valid_tag in valid_tags):
+            if not all(valid_tag in model_tags for valid_tag in valid_tags):
                 status_code = 1
                 print(
                     f"{model.node.get('original_file_path', model.filename)}: "
@@ -49,13 +49,7 @@ def validate_tags(
                 )
 
         elif has_all_tags:
-            # check if model has all tags in the provided tags list
-            if not all(valid_tag in model_tags for valid_tag in valid_tags):
-                status_code = 1
-                print(
-                    f"{model.node.get('original_file_path', model.filename)}: "
-                    f"does not have all required tags: {valid_tags}",
-                )
+            pass
 
         else:
             # check if model has any tags that are not in the valid list
