@@ -212,11 +212,9 @@ def get_snapshot_filenames(
     manifest: Dict[str, Any],
 ) -> List[str]:
     output = []
-    nodes = manifest.get("nodes", {})
     for key, node in nodes.items():  # pragma: no cover
         if not node.get("config", {}).get("materialized") == "snapshot":
             continue
-        split_key = key.split(".")
         filename = split_key[-1]
         if split_key[0] == "snapshot":
             output.append(filename)
