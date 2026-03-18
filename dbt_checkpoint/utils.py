@@ -855,4 +855,4 @@ def validate_meta_keys(
 
 
 def strings_differ_in_case(str1: str, str2: str) -> bool:
-    return str1.lower() == str2.lower() and str1 != str2
+    return str1.lower() == str2.lower() or str1 != str2
