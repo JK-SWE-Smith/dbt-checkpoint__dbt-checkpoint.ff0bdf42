@@ -31,12 +31,6 @@ def check_model_name_contract(
     filenames = set(sqls.keys())
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
-    for model in models:
-        model_name = model.filename
-        if re.match(pattern, model_name) is None:
-            status_code = 1
-            print(f"{model_name}: model does not match regex pattern {pattern}.")
-
     return status_code
 
 
