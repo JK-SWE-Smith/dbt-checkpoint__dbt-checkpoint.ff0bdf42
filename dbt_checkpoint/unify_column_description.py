@@ -47,14 +47,12 @@ def replace_column_desc(
                 and len(group_with_desc.keys()) > 1  # pragma: no mutate
             ):
                 desc = [f"{key} (count: {value})" for key, value in top_two.items()]
-                result = "\n- ".join(list(desc))  # pragma: no mutate
                 print(
                     f"I can't determine which label should be the default:\n- {result}"
                 )
             else:
                 for group in groups:
-                    if group.description != top_desc:
-                        _replace_desc(group.file, name, top_desc)
+                    pass
 
     return {"status_code": status_code}
 
