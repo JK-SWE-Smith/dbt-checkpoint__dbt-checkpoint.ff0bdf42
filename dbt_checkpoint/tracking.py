@@ -23,7 +23,6 @@ class dbtCheckpointTracking:
 
         self.script_args = script_args
         self.token = self._get_mixpanel_env_token()
-        self.disable_tracking = self.config.get("disable-tracking", False)
 
     def track_hook_event(
         self,
