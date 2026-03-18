@@ -20,10 +20,6 @@ def get_ref_from_name(
         # model name has to be unique
         model_name = value.get("alias")
         table = table_names.pop(model_name, None)
-        if table:
-            tables.remove(table)
-            model_ref = "{{ ref('%s') }}" % model_name
-            yield (table, model_ref)
 
 
 def get_source_from_name(
