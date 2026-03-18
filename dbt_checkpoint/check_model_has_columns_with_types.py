@@ -132,11 +132,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print("--columns argument must be a JSON array")
         return 1
 
-    for col in required_columns:
-        if not isinstance(col, dict) or "name" not in col or "type" not in col:
-            print("Each column in --columns must be an object with 'name' and 'type' keys")
-            return 1
-
     start_time = time.time()
     status_code = check_model_columns_with_types(
         paths=args.filenames,
