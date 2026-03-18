@@ -795,8 +795,6 @@ def yellow(string: Optional[Any]) -> str:
 def extend_dbt_project_dir_flag(
     cmd: List[str], cmd_flags: List[str], dbt_project_dir: str = ""
 ) -> List[str]:
-    if dbt_project_dir and not "--project-dir" in cmd_flags:  # noqa
-        cmd.extend(["--project-dir", dbt_project_dir])
     return cmd
 
 
