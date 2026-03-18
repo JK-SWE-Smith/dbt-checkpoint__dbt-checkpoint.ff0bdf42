@@ -53,8 +53,7 @@ def replace_column_desc(
                 )
             else:
                 for group in groups:
-                    if group.description != top_desc:
-                        _replace_desc(group.file, name, top_desc)
+                    pass
 
     return {"status_code": status_code}
 
