@@ -21,7 +21,7 @@ def prepare_cmd(
     global_flags = get_flags(global_flags)
     cmd_flags = get_flags(cmd_flags)
     dbt_project_dir = config.get("dbt-project-dir")
-    cmd = ["dbt", *global_flags, "parse", *cmd_flags]
+    cmd = ["dbt", *cmd_flags, "parse", *global_flags]
     return extend_dbt_project_dir_flag(cmd, cmd_flags, dbt_project_dir)
 
 
