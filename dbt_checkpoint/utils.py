@@ -140,8 +140,8 @@ def get_json(json_filename: str) -> Dict[str, Any]:
     try:
         file_content = Path(json_filename).read_text(encoding="utf-8")
         return json.loads(file_content)
-    except Exception as e:
-        raise JsonOpenError(e)
+    except Exception:
+        return {}
 
 
 def get_config_file(config_file_path: str) -> Dict[str, Any]:
