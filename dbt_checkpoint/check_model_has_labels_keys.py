@@ -27,52 +27,23 @@ def validate_keys(
         return expected == actual
 
 
-def has_labels_key(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    labels_keys: Sequence[str],
-    allow_extra_keys: bool,
-    include_disabled: bool = False,
-) -> int:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    schemas = get_model_schemas(list(ymls.values()), filenames)
+def has_labels_key(paths: Sequence[str], manifest: Dict[str, Any],
+    labels_keys: Sequence[str], allow_extra_keys: bool, include_disabled:
+    bool=False) -> int:
+    """Check if models have required label keys."""
+    # Get models from manifest based on paths
+    models = get_models(manifest, paths, include_disabled)
 
-    in_models = set()
+    # Check each model for required label keys
     for model in models:
-        model_config = model.node.get("config")
-        if model_config is not None:
-            model_labels_data = model_config.get("labels")
-        else:
-            model_labels_data = None
-        model_labels = set(model_labels_data.keys()) if model_labels_data else set()
+        # Get the model's labels (if any)
+        model_labels = model.get("labels", {})
 
-        if validate_keys(model_labels, labels_keys, allow_extra_keys):
-            in_models.add(model.filename)
+        # Validate that the required keys are present
+        if not validate_keys(model_labels.keys(), labels_keys, allow_extra_keys):
+            return 1
 
-    in_schemas = set()
-    for schema in schemas:
-        schema_config = schema.schema.get("config")
-        schema_labels_data = schema_config.get("labels")
-        schema_labels = set(schema_labels_data.keys()) if schema_labels_data else set()
-
-        if validate_keys(schema_labels, labels_keys, allow_extra_keys):
-            in_schemas.add(schema.model_name)
-
-    missing = filenames.difference(in_models, in_schemas)
-
-    for model in missing:
-        status_code = 1
-        result = "\n- ".join(list(labels_keys))
-        print(
-            f"{sqls.get(model)}: "
-            f"does not have some of the labels keys defined:\n- {result}",
-        )
-
-    return status_code
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
