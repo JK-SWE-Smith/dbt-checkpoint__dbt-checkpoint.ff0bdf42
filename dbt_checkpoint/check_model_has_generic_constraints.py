@@ -39,13 +39,9 @@ def check_generic_constraints(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
 
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
     status_code = 0
 
     for model in (model for model in models if is_incremental_or_table(model)):
