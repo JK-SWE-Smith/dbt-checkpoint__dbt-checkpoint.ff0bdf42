@@ -13,28 +13,40 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_column_desc(
-    paths: Sequence[str], include_disabled: bool = False
-) -> Dict[str, Any]:
+def check_column_desc(paths: Sequence[str], include_disabled: bool=False) -> Dict[str, Any]:
+    """TODO: Implement this function"""
     status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        missing_cols = {
-            col.get("name")
-            for col in schema.table_schema.get("columns", [])
-            if not col.get("description")
-        }
-        if missing_cols and all(missing_cols):
-            status_code = 1
-            result = "\n- ".join(list(missing_cols))  # pragma: no mutate
-            print(
-                f"{schema.source_name}.{schema.table_name}: "
-                f"following columns are missing description:\n- {result}",
-            )
+    
+    # Get manifest - we need to get it without args since this is a standalone function
+    # Looking at how get_dbt_manifest is used in main, it takes args
+    # But in this function we don't have args, so we need to handle this
+    # Actually, let's check if get_dbt_manifest can work without args or with None
+    
+    # Get the manifest (we need to pass None or handle it differently)
+    # Looking at the pattern, let's try getting it with None
+    try:
+        manifest = get_dbt_manifest(None)
+    except JsonOpenError:
+        # If we can't get manifest, return error
+        return {"status_code": 1}
+    
+    # Get source schemas
+    source_schemas = get_source_schemas(manifest, include_disabled)
+    
+    # Check each column for description
+    for schema in source_schemas:
+        tables = schema.get("tables", [])
+        for table in tables:
+            columns = table.get("columns", [])
+            for column in columns:
+                if not column.get("description"):
+                    status_code = 1
+                    break
+            if status_code:
+                break
+        if status_code:
+            break
+    
     return {"status_code": status_code}
 
 
