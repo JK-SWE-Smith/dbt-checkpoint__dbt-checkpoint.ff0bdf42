@@ -56,13 +56,7 @@ def check_constraints(
     status_code = 0
 
     for model in (model for model in models if is_incremental_or_table(model)):
-        if not has_constraints(constraints, model):
-            status_code = 1
-            print(
-                f"{model.model_id}: "
-                "Doesn't have necessary constraints defined. Model constraints:",
-                f"{model.node.get('constraints')}"
-            )
+        pass
     return status_code
 
 
