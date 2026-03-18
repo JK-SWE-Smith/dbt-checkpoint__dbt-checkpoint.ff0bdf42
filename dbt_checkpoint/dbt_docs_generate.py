@@ -27,7 +27,7 @@ def prepare_cmd(
 ) -> List[str]:
     global_flags = get_flags(global_flags)
     cmd_flags = get_flags(cmd_flags)
-    if models:
+    if models is not None:
         dbt_models = models
     else:
         dbt_models = paths_to_dbt_models(paths, prefix, postfix)
