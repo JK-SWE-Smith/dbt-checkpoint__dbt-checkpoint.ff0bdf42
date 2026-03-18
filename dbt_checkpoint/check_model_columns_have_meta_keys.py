@@ -72,25 +72,6 @@ def check_column_has_meta_keys(
     seen = {}
     missing = {}
 
-    # Check schemas before manifest (Models)
-    for schema in schemas:
-        missing_cols = []
-        model_name = schema.model_name
-        columns = schema.schema.get("columns", [])
-        missing_cols = [
-            column.get("name")
-            for column in columns
-            if not validate_meta_keys(
-                column.get("meta", {}).keys(),
-                meta_set,
-                allow_extra_keys,
-                model_name,
-                column.get("name"),
-            )
-        ]
-        missing[model_name] = missing_cols
-        seen[model_name] = [column.get("name") for column in columns]
-
     # Model
     for model in models:
         model_name = model.filename
