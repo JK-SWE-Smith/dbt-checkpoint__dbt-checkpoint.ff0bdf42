@@ -153,41 +153,6 @@ def has_table_name(
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
-    parser.add_argument(
-        "--ignore-dotless-table",
-        action="store_true",
-        help="Ignore tables without schema qualification (no dots)",
-    )
-
-    args = parser.parse_args(argv)
-    status_code = 0
-
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
-
-    script_args = vars(args)
-
-    start_time = time.time()
-    for filename in args.filenames:
-        sql = Path(filename).read_text()
-        status_code_file, tables = has_table_name(
-            sql, filename, args.ignore_dotless_table
-        )
-        if status_code_file:
-            result = "\n- ".join(list(tables))  # pragma: no mutate
-            print(
-                f"{red(filename)}: "
-                f"does not use source() or ref() macros for tables:\n",
-                f"- {yellow(result)}",
-            )
-            status_code = status_code_file
-
-    end_time = time.time()
 
     tracker = dbtCheckpointTracking(script_args=script_args)
     tracker.track_hook_event(
@@ -204,8 +169,43 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             "is_pytest": script_args.get("is_test"),
         },
     )
+    for filename in args.filenames:
+        sql = Path(filename).read_text()
+        status_code_file, tables = has_table_name(
+            sql, filename, args.ignore_dotless_table
+        )
+        if status_code_file:
+            result = "\n- ".join(list(tables))  # pragma: no mutate
+            print(
+                f"{red(filename)}: "
+                f"does not use source() or ref() macros for tables:\n",
+                f"- {yellow(result)}",
+            )
+            status_code = status_code_file
+
+    script_args = vars(args)
+    add_default_args(parser)
+
+    parser.add_argument(
+        "--ignore-dotless-table",
+        action="store_true",
+        help="Ignore tables without schema qualification (no dots)",
+    )
+
+    try:
+        manifest = get_dbt_manifest(args)
+    except JsonOpenError as e:
+        print(f"Unable to load manifest file ({e})")
+        return 1
+
+    args = parser.parse_args(argv)
+
+    end_time = time.time()
+
+    start_time = time.time()
 
     return status_code
+    status_code = 0
 
 
 if __name__ == "__main__":
