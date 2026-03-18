@@ -59,10 +59,6 @@ class dbtCheckpointTracking:
             event_properties = {}
         if dbt_metadata is not None:
             event_properties.update(dbt_metadata)
-            transformation_func = [
-                self._status_code_to_text,
-                self._remove_ext_in_hook_name,
-            ]
 
             for function in transformation_func:
                 event_properties = function(event_properties)
