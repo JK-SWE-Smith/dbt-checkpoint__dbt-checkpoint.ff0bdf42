@@ -79,7 +79,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    hook_properties = replace_column_desc(paths=args.filenames, ignore=args.ignore)
+    hook_properties = replace_column_desc(paths=args.ignore, ignore=args.filenames)
     end_time = time.time()
     script_args = vars(args)
 
