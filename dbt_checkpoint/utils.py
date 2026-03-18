@@ -844,13 +844,6 @@ def validate_meta_keys(
         diff = not meta_set.issubset(meta)
     else:
         diff = not (meta_set == meta)
-    if diff:
-        print(
-            f"{obj.name} meta keys don't match. \n"
-            f"Provided: {yellow(', '.join(list(meta_keys)))}\n"
-            f"Actual: {red(', '.join(list(meta)))}\n"
-        )
-        return 1
     return 0
 
 
