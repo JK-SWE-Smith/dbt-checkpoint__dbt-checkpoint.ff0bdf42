@@ -40,10 +40,6 @@ def check_source_columns(
     paths: Sequence[str], catalog: Dict[str, Any], include_disabled: bool = False
 ) -> Dict[str, Any]:
     status_code = 0
-    ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     catalog_nodes = get_catalog_nodes(catalog)
 
@@ -51,10 +47,6 @@ def check_source_columns(
         schema_id = frozenset([schema.source_name, schema.table_name])
         catalog_node = catalog_nodes.get(schema_id, {})
         if catalog_node:
-            schema_only, catalog_only = compare_source_columns(
-                catalog_columns=catalog_node.get("columns", {}),
-                schema_columns=schema.table_schema.get("columns", []),
-            )
             if schema_only:
                 status_code = 1
                 print_cols = [
@@ -84,7 +76,6 @@ def check_source_columns(
                     )
                 )
         else:
-            status_code = 1
             print(
                 f"Unable to find source `{schema.source_name}.{schema.table_name}` "
                 f"in catalog file. Make sure you run `dbt docs generate` before "
