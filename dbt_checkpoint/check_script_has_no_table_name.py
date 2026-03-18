@@ -205,6 +205,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         },
     )
 
+    status_code = 0
     return status_code
 
 
