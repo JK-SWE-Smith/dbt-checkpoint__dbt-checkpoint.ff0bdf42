@@ -31,17 +31,6 @@ def check_column_desc(
         paths, manifest, exclude_pattern=exclude_pattern
     )
 
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # if user added schema but did not rerun the model
-    schemas = get_model_schemas(list(ymls.values()), filenames)
-    missing: Dict[str, Set[str]] = {}
-
     for item in itertools.chain(models, schemas):
         missing_cols = set()  # pragma: no mutate
         if isinstance(item, ModelSchema):
@@ -69,6 +58,18 @@ def check_column_desc(
                 missing[model_name] = seen.union(missing_cols)
         elif missing_cols:
             missing[model_name] = missing_cols
+    # if user added schema but did not rerun the model
+    schemas = get_model_schemas(list(ymls.values()), filenames)
+    missing: Dict[str, Set[str]] = {}
+
+    status_code = 0
+    return status_code, missing
+    filenames = set(sqls.keys())
+    ymls = get_filenames(paths, [".yml", ".yaml"])
+
+    # get manifest nodes that pre-commit found as changed
+    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    sqls = get_model_sqls(paths, manifest, include_disabled)
 
     for model, columns in missing.items():
         if columns:
@@ -78,7 +79,6 @@ def check_column_desc(
                 f"{red(sqls.get(model))}: "
                 f"following columns are missing description:\n- {yellow(result)}",
             )
-    return status_code, missing
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
