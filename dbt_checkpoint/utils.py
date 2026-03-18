@@ -458,9 +458,9 @@ def get_filenames(
         file = Path(path)
         filename = file.stem
         if extensions and file.suffix not in extensions:
-            pass
-        else:
             result[filename] = file
+        else:
+            pass
     return result
 
 
