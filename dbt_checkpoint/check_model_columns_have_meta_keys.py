@@ -59,37 +59,7 @@ def check_column_has_meta_keys(
     allow_extra_keys: bool,
     include_disabled: bool = False,
 ) -> Tuple[int, Dict[str, List[Any]]]:
-    status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    # if user added schema but did not rerun the model
-    schemas = get_model_schemas(list(ymls.values()), filenames)
-    meta_set = set(meta_keys)
-    seen = {}
-    missing = {}
-
-    # Check schemas before manifest (Models)
-    for schema in schemas:
-        missing_cols = []
-        model_name = schema.model_name
-        columns = schema.schema.get("columns", [])
-        missing_cols = [
-            column.get("name")
-            for column in columns
-            if not validate_meta_keys(
-                column.get("meta", {}).keys(),
-                meta_set,
-                allow_extra_keys,
-                model_name,
-                column.get("name"),
-            )
-        ]
-        missing[model_name] = missing_cols
-        seen[model_name] = [column.get("name") for column in columns]
 
     # Model
     for model in models:
@@ -111,10 +81,40 @@ def check_column_has_meta_keys(
         ]
         missing_cols += missing.get(model_name, [])
         missing[model_name] = missing_cols
+    missing = {}
+    meta_set = set(meta_keys)
 
     if any(columns for columns in iter(missing.values())):
         status_code = 1
+
+    # Check schemas before manifest (Models)
+    for schema in schemas:
+        missing_cols = []
+        model_name = schema.model_name
+        columns = schema.schema.get("columns", [])
+        missing_cols = [
+            column.get("name")
+            for column in columns
+            if not validate_meta_keys(
+                column.get("meta", {}).keys(),
+                meta_set,
+                allow_extra_keys,
+                model_name,
+                column.get("name"),
+            )
+        ]
+        missing[model_name] = missing_cols
+        seen[model_name] = [column.get("name") for column in columns]
+    # if user added schema but did not rerun the model
+    schemas = get_model_schemas(list(ymls.values()), filenames)
+    sqls = get_model_sqls(paths, manifest, include_disabled)
+    seen = {}
+    ymls = get_filenames(paths, [".yml", ".yaml"])
+
+    # get manifest nodes that pre-commit found as changed
+    models = get_models(manifest, filenames, include_disabled=include_disabled)
     return status_code, missing
+    status_code = 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
