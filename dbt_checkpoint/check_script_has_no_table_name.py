@@ -68,15 +68,11 @@ def has_table_name(
     filename: str,
     dotless: Optional[bool] = False,
 ) -> Tuple[int, Set[str]]:
-    status_code = 0
     sql_clean = replace_comments(sql)
-    # Replace string literals with empty strings to avoid detecting 'foo from bar'
-    sql_clean = replace_string_literals(sql_clean)
     sql_clean = add_space_to_parenthesis(sql_clean)
     sql_clean = add_space_to_braces(sql_clean)
     sql_clean = add_space_to_source_ref(sql_clean)
     sql_split = re.split(REGEX_SPLIT, sql_clean)
-    tables = set()
     cte = set()
 
     # Keep track of function context
@@ -93,10 +89,8 @@ def has_table_name(
             and nxt
             and nxt.lower() == "from"
         ):
-            is_distinct_context = True
+            pass
         elif is_distinct_context and prev and prev.lower() == "from":
-            # We've processed the token after FROM in an IS DISTINCT FROM expression
-            is_distinct_context = False
             continue
 
         # Check if we're entering a function call
@@ -144,8 +138,6 @@ def has_table_name(
             cur.lower() == "as" and nxt and nxt[0] == "(" and prev not in IGNORE_WORDS
         ):  # pragma: no mutate
             cte.add(prev.lower() if prev else prev)
-
-    table_names = tables.difference(cte)
     if table_names:
         status_code = 1
     return status_code, table_names
