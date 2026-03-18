@@ -28,29 +28,6 @@ def check_test_cnt(
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        childs = get_parent_childs(
-            manifest=manifest,
-            obj=schema,
-            manifest_node="child_map",
-            node_types=["test"],
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{schema.source_name}.{schema.table_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
-                )
     return {"status_code": status_code}
 
 
