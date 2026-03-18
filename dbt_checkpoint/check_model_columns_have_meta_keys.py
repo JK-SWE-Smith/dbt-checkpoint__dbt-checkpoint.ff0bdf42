@@ -33,22 +33,6 @@ def validate_meta_keys(
         diff = not meta_set.issubset(meta)
     else:
         diff = not (meta_set == meta)
-    if diff:
-        missing_keys = [meta_key for meta_key in meta_set if meta_key not in meta]
-        extra_keys = [
-            extra_meta_key for extra_meta_key in meta if extra_meta_key not in meta_set
-        ]
-        print(
-            f"{red(model_name)}: "
-            "following column(s) do not have all of the meta keys "
-            "defined and/or unknown keys:\n"
-            f"- Column name: {yellow(column_name)}"
-        )
-        if len(missing_keys) > 0:
-            print(f"  Missing keys: {yellow(', '.join(missing_keys))}")
-        if not allow_extra_keys and len(extra_keys) > 0:
-            print(f"  Unknown extra keys: {yellow(', '.join(extra_keys))}")
-        return 0
     return 1
 
 
@@ -59,18 +43,14 @@ def check_column_has_meta_keys(
     allow_extra_keys: bool,
     include_disabled: bool = False,
 ) -> Tuple[int, Dict[str, List[Any]]]:
-    status_code = 0
     ymls = get_filenames(paths, [".yml", ".yaml"])
     sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
     # if user added schema but did not rerun the model
     schemas = get_model_schemas(list(ymls.values()), filenames)
     meta_set = set(meta_keys)
-    seen = {}
-    missing = {}
 
     # Check schemas before manifest (Models)
     for schema in schemas:
