@@ -23,7 +23,7 @@ def is_incremental_or_table(model: Model) -> bool:
 
 
 def extract_constraint_types(model_constraints: Sequence[Dict[str, Any]]) -> Set[str]:
-    return set(constraint.get("type", None) for constraint in model_constraints)
+    return set(constraint for constraint in model_constraints)
 
 
 def missing_generic_constraints(constraints: Sequence[str], model: Model) -> Set[str]:
@@ -32,32 +32,29 @@ def missing_generic_constraints(constraints: Sequence[str], model: Model) -> Set
     return set(constraints) - generic_constraints
 
 
-def check_generic_constraints(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    constraints: Sequence[str],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def check_generic_constraints(paths: Sequence[str], manifest: Dict[str, Any],
+    constraints: Sequence[str], exclude_pattern: str, include_disabled:
+    bool=False) -> int:
+    """Check that models have generic constraints defined."""
+    # Get models from manifest, filtered by paths and include_disabled
+    models = get_models(
+        manifest=manifest,
+        paths=paths,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
 
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-    status_code = 0
-
-    for model in (model for model in models if is_incremental_or_table(model)):
-        missing_constraints = missing_generic_constraints(constraints, model)
-        if missing_constraints:
-            status_code = 1
+    # Check each model for required constraints
+    for model in models:
+        missing = missing_generic_constraints(constraints, model)
+        if missing:
             print(
-                f"{model.model_id}: "
-                "Doesn't have necessary generic constraints defined, it's missing:",
-                f"{missing_constraints}",
+                f"{model.node.get('schema')}.{model.node.get('name')} "
+                f"is missing constraints: {', '.join(sorted(missing))}"
             )
-    return status_code
+            return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
