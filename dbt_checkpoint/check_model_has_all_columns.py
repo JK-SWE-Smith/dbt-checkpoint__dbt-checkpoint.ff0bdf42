@@ -28,65 +28,182 @@ def compare_columns(
     return model_only, catalog_only
 
 
-def check_model_columns(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    catalog: Dict[str, Any],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def check_model_columns(paths: Sequence[str], manifest: Dict[str, Any],
+    catalog: Dict[str, Any], exclude_pattern: str, include_disabled: bool=False
+    ) ->int:
+    """Check that all columns in the model SQL are present in the catalog."""
+    # Get missing file paths
+    missing = get_missing_file_paths(paths, manifest)
+    if missing:
+        for path in missing:
+            print(f"Missing file: {path}")
+        return 1
+
+    # Get models from manifest
+    models = get_models(
+        manifest,
+        paths,
+        exclude_pattern,
+        include_disabled,
     )
 
+    # Get model SQLs
+    model_sqls = get_model_sqls(paths, manifest)
+
     status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    catalog_nodes = catalog.get("nodes", {})
-
     for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
-        if catalog_node:
-            model_only, catalog_only = compare_columns(
-                catalog_columns=catalog_node.get("columns", {}),
-                model_columns=model.node.get("columns", {}),
-            )
-            schema_path = model.node.get("patch_path", "schema")  # pragma: no mutate
-            if not schema_path:
-                schema_path = "any .yml file"
-            if model_only:
-                status_code = 1
-                print_cols = ["- name: %s" % yellow(col) for col in model_only if col]
-                print(
-                    "Columns in {schema_path}, but not in Database ({file}):\n"
-                    "{columns}".format(
-                        file=red(sqls.get(model.filename)),
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=yellow(schema_path),
-                    )
-                )
-            if catalog_only:
-                status_code = 1
-                print_cols = ["- name: %s" % red(col) for col in catalog_only if col]
-                print(
-                    "Columns in Database ({file}), but not in {schema_path}:\n"
-                    "{columns}".format(
-                        file=red(sqls.get(model.filename)),
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=yellow(schema_path),
-                    )
-                )
-        else:
+        model_name = model.get("name")
+        unique_id = model.get("unique_id")
+
+        # Get catalog columns for this model
+        catalog_columns = catalog.get("nodes", {}).get(unique_id, {}).get("columns", {})
+        
+        # Get model columns from SQL
+        model_sql = model_sqls.get(model_name, "")
+        model_columns = _get_columns_from_sql(model_sql)
+
+        # Compare columns
+        model_only, catalog_only = compare_columns(catalog_columns, model_columns)
+
+        # Report discrepancies
+        if model_only or catalog_only:
             status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
-            )
+            print(f"{red('ERROR:')} {model_name}:")
+            if model_only:
+                print(f"  {yellow('Columns in model but not in catalog:')} {', '.join(sorted(model_only))}")
+            if catalog_only:
+                print(f"  {yellow('Columns in catalog but not in model:')} {', '.join(sorted(catalog_only))}")
+
     return status_code
+
+
+def _get_columns_from_sql(sql: str) -> Dict[str, Any]:
+    """Extract column definitions from SQL model."""
+    columns = {}
+    
+    # Remove comments
+    lines = sql.split('\n')
+    clean_lines = []
+    for line in lines:
+        # Remove single-line comments
+        if '--' in line:
+            line = line[:line.index('--')]
+        clean_lines.append(line)
+    
+    sql = '\n'.join(clean_lines)
+    
+    # Find CREATE TABLE or INSERT INTO statements
+    # Look for column definitions in the format: column_name dtype
+    import re
+    
+    # Pattern to match column definitions in CREATE TABLE or CTAS
+    # Matches: column_name dtype [constraints]
+    # This handles common cases like: id integer, name varchar(100), etc.
+    column_pattern = re.compile(
+        r'^\s*([a-zA-Z_][a-zA-Z0-9_]*)\s+'
+        r'(?:(?:tinyint|smallint|int|integer|bigint|float|double|decimal|numeric|'
+        r'varchar|char|text|boolean|date|timestamp|timestamptz|datetime|'
+        r'varbinary|binary|blob|json|jsonb|array|map|struct|uuid|integer|int64|int32|float64|float32|string)'
+        r'(?:\([^)]*\))?)',
+        re.IGNORECASE | re.MULTILINE
+    )
+    
+    # Also handle SELECT-based models (views)
+    # Look for SELECT ... column_name AS ... or just column_name
+    select_pattern = re.compile(
+        r'(?:^|,\s*)'
+        r'(?:\w+\.)?([a-zA-Z_][a-zA-Z0-9_]*)'
+        r'(?:\s+as\s+\w+)?',
+        re.IGNORECASE | re.MULTILINE
+    )
+    
+    # Try to find CREATE TABLE first
+    create_match = re.search(r'create\s+table\s+(?:if\s+not\s+exists\s+)?\w+', sql, re.IGNORECASE)
+    
+    if create_match:
+        # This is a CREATE TABLE statement
+        # Find the column list between parentheses
+        # Look for the opening parenthesis after CREATE TABLE
+        start = create_match.end()
+        # Find the matching closing parenthesis
+        paren_depth = 0
+        col_start = None
+        col_end = None
+        
+        for i, char in enumerate(sql[start:], start):
+            if char == '(':
+                if paren_depth == 0:
+                    col_start = i + 1
+                paren_depth += 1
+            elif char == ')':
+                paren_depth -= 1
+                if paren_depth == 0:
+                    col_end = i
+                    break
+        
+        if col_start and col_end:
+            col_section = sql[col_start:col_end]
+            # Find column names (first word in each line or after comma)
+            for line in col_section.split(','):
+                line = line.strip()
+                if not line or line.upper().startswith('PRIMARY KEY') or line.upper().startswith('FOREIGN KEY'):
+                    continue
+                # Get the first word as column name
+                col_match = re.match(r'^([a-zA-Z_][a-zA-Z0-9_]*)', line, re.IGNORECASE)
+                if col_match:
+                    col_name = col_match.group(1).lower()
+                    columns[col_name] = {}
+    else:
+        # Try SELECT statement
+        select_match = re.search(r'select\s+(.+?)\s+from\s+', sql, re.IGNORECASE | re.DOTALL)
+        if select_match:
+            select_cols = select_match.group(1)
+            # Handle * case
+            if '*' in select_cols:
+                # Can't determine columns from SELECT *
+                pass
+            else:
+                # Split by comma, but be careful with functions
+                cols = []
+                depth = 0
+                current = ''
+                for char in select_cols:
+                    if char == '(':
+                        depth += 1
+                        current += char
+                    elif char == ')':
+                        depth -= 1
+                        current += char
+                    elif char == ',' and depth == 0:
+                        cols.append(current.strip())
+                        current = ''
+                    else:
+                        current += char
+                if current.strip():
+                    cols.append(current.strip())
+                
+                for col in cols:
+                    # Extract column name (handle AS alias)
+                    col = col.strip()
+                    as_match = re.search(r'\s+as\s+(\w+)$', col, re.IGNORECASE)
+                    if as_match:
+                        col_name = as_match.group(1).lower()
+                    else:
+                        # Get the last identifier (could be table.column)
+                        ident_match = re.findall(r'(?:^|\.)([a-zA-Z_][a-zA-Z0-9_]*)', col, re.IGNORECASE)
+                        if ident_match:
+                            col_name = ident_match[-1].lower()
+                        else:
+                            # First word
+                            first_match = re.match(r'^([a-zA-Z_][a-zA-Z0-9_]*)', col, re.IGNORECASE)
+                            if first_match:
+                                col_name = first_match.group(1).lower()
+                            else:
+                                continue
+                    if col_name:
+                        columns[col_name] = {}
+
+    return columns
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
