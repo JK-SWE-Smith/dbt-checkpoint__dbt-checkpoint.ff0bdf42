@@ -346,8 +346,8 @@ def get_macro_schemas(
         schema = checkpoint_safe_load(yml_file.open())
         for macro in schema.get("macros", []):
             if isinstance(macro, dict) and macro.get("name"):
-                macro_name = macro.get("name", "")  # pragma: no mutate
-                if macro_name in filenames or all_schemas:
+                macro_name = macro.get("name", "")
+                if yml_file.stem in filenames or all_schemas:
                     yield MacroSchema(
                         macro_name=macro_name,
                         file=yml_file,
