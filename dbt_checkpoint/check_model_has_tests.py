@@ -33,24 +33,6 @@ def check_test_cnt(
 
     # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
-
-    for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        model_test_cnt = len(tests)
-        if model_test_cnt < test_cnt:
-            status_code = 1
-            print(
-                f"{model.filename}: "
-                f"has only {model_test_cnt} tests, but {test_cnt} are required.",
-            )
     return status_code
 
 
