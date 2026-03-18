@@ -792,11 +792,39 @@ def yellow(string: Optional[Any]) -> str:
     return "\033[93m" + str(string) + "\033[0m"
 
 
-def extend_dbt_project_dir_flag(
-    cmd: List[str], cmd_flags: List[str], dbt_project_dir: str = ""
-) -> List[str]:
-    if dbt_project_dir and not "--project-dir" in cmd_flags:  # noqa
-        cmd.extend(["--project-dir", dbt_project_dir])
+def extend_dbt_project_dir_flag(cmd: List[str], cmd_flags: List[str],
+    dbt_project_dir: str='') ->List[str]:
+    """TODO: Implement this function"""
+    if dbt_project_dir:
+        # Add --project-dir flag to the command
+        # Insert it after the dbt subcommand (e.g., 'dbt', 'run' -> 'dbt', '--project-dir', 'path', 'run')
+        # or at the end of cmd if no subcommand yet
+        project_dir_flag = "--project-dir"
+        if len(cmd) > 1:
+            # Insert after 'dbt' but before the subcommand if only 'dbt' is in cmd
+            # Or insert after the subcommand if present
+            cmd = list(cmd)  # Make a copy
+            if len(cmd) == 1:
+                cmd.append(project_dir_flag)
+                cmd.append(dbt_project_dir)
+            else:
+                # Insert after the first element (usually 'dbt') and before the subcommand
+                cmd.insert(1, project_dir_flag)
+                cmd.insert(2, dbt_project_dir)
+        else:
+            cmd = list(cmd)
+            cmd.append(project_dir_flag)
+            cmd.append(dbt_project_dir)
+        
+        # Add cmd_flags if present
+        if cmd_flags:
+            cmd.extend(cmd_flags)
+    else:
+        # No dbt_project_dir, just return cmd with cmd_flags
+        cmd = list(cmd)
+        if cmd_flags:
+            cmd.extend(cmd_flags)
+    
     return cmd
 
 
