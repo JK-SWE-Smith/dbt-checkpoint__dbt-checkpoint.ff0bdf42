@@ -22,7 +22,7 @@ def validate_keys(
     expected = set(expected)
 
     if allow_extra_keys:
-        return expected.issubset(actual)
+        return actual.issubset(expected)
     else:
         return expected == actual
 
