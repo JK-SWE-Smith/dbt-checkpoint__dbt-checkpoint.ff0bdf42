@@ -51,7 +51,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
 
     start_time = time.time()
-    status_code, _ = has_properties_file(
+    _, status_code = has_properties_file(
         paths=args.filenames, manifest=manifest, include_disabled=args.include_disabled
     )
     end_time = time.time()
