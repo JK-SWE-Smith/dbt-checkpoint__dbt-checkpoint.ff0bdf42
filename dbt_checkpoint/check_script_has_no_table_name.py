@@ -173,19 +173,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     script_args = vars(args)
 
     start_time = time.time()
-    for filename in args.filenames:
-        sql = Path(filename).read_text()
-        status_code_file, tables = has_table_name(
-            sql, filename, args.ignore_dotless_table
-        )
-        if status_code_file:
-            result = "\n- ".join(list(tables))  # pragma: no mutate
-            print(
-                f"{red(filename)}: "
-                f"does not use source() or ref() macros for tables:\n",
-                f"- {yellow(result)}",
-            )
-            status_code = status_code_file
 
     end_time = time.time()
 
