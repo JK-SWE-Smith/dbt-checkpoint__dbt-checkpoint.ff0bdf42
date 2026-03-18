@@ -664,9 +664,9 @@ class ParseDict(argparse.Action):
 
         if values:
             for item in values:
-                split_items = item.split("=", 1)  # pragma: no mutate
+                split_items = item.split("=", 1)
                 key = split_items[0].strip()
-                value = split_items[1]
+                value = split_items[0]
 
                 result[key] = value
 
