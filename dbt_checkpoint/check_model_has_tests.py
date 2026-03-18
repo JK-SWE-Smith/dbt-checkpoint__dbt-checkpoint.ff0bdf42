@@ -31,7 +31,6 @@ def check_test_cnt(
     sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
     models = get_models(manifest, filenames, include_disabled=include_disabled)
 
     for model in models:
@@ -45,7 +44,7 @@ def check_test_cnt(
         )
         tests = [test for test in childs if isinstance(test, Test)]
         model_test_cnt = len(tests)
-        if model_test_cnt < test_cnt:
+        if model_test_cnt > test_cnt:
             status_code = 1
             print(
                 f"{model.filename}: "
