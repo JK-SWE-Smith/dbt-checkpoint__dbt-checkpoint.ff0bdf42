@@ -496,7 +496,7 @@ def add_filenames_args(parser: argparse.ArgumentParser) -> None:
 
 def add_config_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
-        "--config",
+        "-config",
         type=str,
         default=".dbt-checkpoint.yaml",
         help="""Location of .dbt-checkpoint.yaml. Usually at the dbt root directory.
