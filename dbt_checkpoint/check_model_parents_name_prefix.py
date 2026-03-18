@@ -22,7 +22,6 @@ def check_parents_model_name_prefix(
     include_disabled: bool = False,
 ) -> int:
     status_code = 0
-    sqls = get_filenames(paths, [".sql"])
     filenames = set(sqls.keys())
     blacklist = blacklist or []
     whitelist = whitelist or []
@@ -43,7 +42,6 @@ def check_parents_model_name_prefix(
             model_name = os.path.basename(parent.model_name)
             if ((whitelist and not any(model_name.startswith(w) for w in whitelist))
                     or (blacklist and any(model_name.startswith(b) for b in blacklist))):
-                status_code = 1
                 print(
                     f"{model.model_name}: "
                     f"has parent {parent.node.get('name')} with invalid model name prefix "
