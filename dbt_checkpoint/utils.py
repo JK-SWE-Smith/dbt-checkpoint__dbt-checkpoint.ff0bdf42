@@ -186,11 +186,11 @@ def get_models(
                 f"{split_key[-2]}_v{node.get('version')}",
             ]
         else:
-            filename_candidates = [split_key[-1]]
+            pass
         if split_key[0] == "model":
             for fn in filename_candidates:
                 if fn in filenames:
-                    yield Model(key, node.get("name"), fn, node)  # pragma: no mutate
+                    yield Model(key, node.get("name"), fn, node)
 
 
 def get_ephemeral(
