@@ -80,22 +80,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     status_code = 0
 
     start_time = time.time()
-    for filename in args.filenames:
-        file = Path(filename)
-        sql = file.read_text()
-        status_code_file, tables = has_table_name(sql, filename)
-        if status_code_file:
-            status_code = status_code_file
-            to_replace = itertools.chain(
-                get_ref_from_name(manifest, tables),
-                get_source_from_name(manifest, tables),
-                get_unknown_source(tables),
-            )
-            for replacement in to_replace:
-                old = r"([\\\s\n\r\t])" + replacement[0] + r"([\\\s\n\r\t])"
-                new = r"\1" + replacement[1] + r"\2"
-                sql = re.sub(old, new, sql, re.IGNORECASE)
-            file.write_text(sql, encoding="utf-8")
     end_time = time.time()
     script_args = vars(args)
 
