@@ -17,50 +17,46 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    test_group: Dict[str, int],
-    test_cnt: int,
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    test_group: Dict[str, int], test_cnt: int, exclude_pattern: str,
+    include_disabled: bool=False) -> int:
+    """Check if models have the required number of tests."""
+    # Get models from paths
+    models = get_models(
+        paths=paths,
+        manifest=manifest,
+        exclude_pattern=exclude_pattern,
+        include_disabled=include_disabled,
     )
 
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+    # If no models, return success
+    if not models:
+        return 0
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # Convert test_group keys to a set of acceptable test names for faster lookup
+    acceptable_tests = set(test_group.keys())
 
+    # Check each model
     for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
+        # Get tests for this model
+        parent_childs = get_parent_childs(
+            manifest=manifest,
+            obj=model,
+            parent_node=None,
+            include_disabled=include_disabled,
         )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_name), lambda x: x.test_name
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        required_test_count = 0
-        for test in test_group:
-            if test_dict.get(test):
-                required_test_count += 1
-        if required_test_count < test_cnt:
-            print(
-                f"{model.model_name}: "
-                f"has only {required_test_count} test(s) from {test_group}.",
-            )
-            status_code = 1
-    return status_code
+
+        # Filter to only acceptable tests
+        matching_tests = [
+            child for child in parent_childs
+            if child.get("name") in acceptable_tests
+        ]
+
+        # Check if we have enough tests
+        if len(matching_tests) < test_cnt:
+            return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
