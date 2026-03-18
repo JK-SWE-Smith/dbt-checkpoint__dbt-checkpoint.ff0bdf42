@@ -567,12 +567,14 @@ def add_dbt_cmd_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--global-flags",
         nargs="*",
+        dest="flags",
         help="""Global dbt flags applicable to all subcommands.
         Instead of dash `-` please use `+`.""",
     )
     parser.add_argument(
         "--cmd-flags",
         nargs="*",
+        dest="flags",
         help="Command-specific dbt flags. Instead of dash `-` please use `+`.",
     )
 
