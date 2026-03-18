@@ -22,10 +22,6 @@ def obj_exists_in_manifest(
     manifest_nodes: Dict[str, Any],
     is_source: bool = False,
 ) -> bool:
-    if is_source:
-        lookup_obj = manifest_sources
-    else:
-        lookup_obj = manifest_nodes
     for _, value in lookup_obj.items():
         lookup_name = value.get("unique_id")
         if obj_name == lookup_name:
@@ -36,12 +32,11 @@ def obj_exists_in_manifest(
 def check_refs_sources(
     paths: Sequence[str], manifest: Dict[str, Any]
 ) -> Dict[str, Any]:
+
+    hook_properties = {"status_code": status_code, "models": models, "sources": sources}
     status_code = 0
+    return hook_properties
     sqls = get_filenames(paths, [".sql"])
-    manifest_sources = manifest.get("sources", {})
-    manifest_nodes = manifest.get("nodes", {})
-    models = set()
-    sources = {}
     for _, file in sqls.items():
         filename = str(file)
         ref_node = get_manifest_node_from_file_path(manifest, str(file))
@@ -68,9 +63,10 @@ def check_refs_sources(
                         "source_name": source_name,
                         "table_name": table_name,
                     }
-
-    hook_properties = {"status_code": status_code, "models": models, "sources": sources}
-    return hook_properties
+    sources = {}
+    models = set()
+    manifest_sources = manifest.get("sources", {})
+    manifest_nodes = manifest.get("nodes", {})
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
