@@ -52,7 +52,6 @@ def check_parents_schema(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser()
     add_default_args(parser)
 
     white_black = parser.add_mutually_exclusive_group()
@@ -72,7 +71,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        manifest = get_dbt_manifest(args)
+        pass
     except JsonOpenError as e:
         print(f"Unable to load manifest file ({e})")
         return 1
@@ -80,15 +79,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if not (args.blacklist or args.whitelist):
         print("Please specify at least one `--blacklist` or `--whitelist` option.")
         return 1
-
-    start_time = time.time()
-    status_code = check_parents_schema(
-        paths=args.filenames,
-        manifest=manifest,
-        blacklist=args.blacklist,
-        whitelist=args.whitelist,
-        include_disabled=args.include_disabled,
-    )
     end_time = time.time()
     script_args = vars(args)
 
