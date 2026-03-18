@@ -18,49 +18,45 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_test_cnt(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    required_tests: Dict[str, int],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
-
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
+def check_test_cnt(paths: Sequence[str], manifest: Dict[str, Any],
+    required_tests: Dict[str, int], exclude_pattern: str, include_disabled:
+    bool=False) -> int:
+    """Check if models have the required number of tests by type."""
+    # Get paths that are missing from the manifest
+    missing = get_missing_file_paths(paths, manifest)
+    
+    # Get all model SQL files
+    model_sqls = get_model_sqls(paths, manifest, exclude_pattern)
+    
+    # Get the models from the paths
+    models = get_models(manifest, model_sqls, include_disabled)
+    
+    # If there are no models to check, return success
+    if not models:
+        return 0
+    
+    # Get parent-child relationships to find tests for each model
+    _, childs = get_parent_childs(manifest, children_names=model_sqls)
+    
+    # Check each model for required tests
     for model in models:
-        childs = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=model,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
-        tests = [test for test in childs if isinstance(test, Test)]
-        grouped = groupby(
-            sorted(tests, key=lambda x: x.test_type), lambda x: x.test_type
-        )
-        test_dict = {key: list(value) for key, value in grouped}
-        for required_test, required_cnt in required_tests.items():
-            test = test_dict.get(required_test, [])
-            test_cnt = len(test)
-            if not test or required_cnt > test_cnt:
-                status_code = 1
-                print(
-                    f"{model.model_name}: "
-                    f"has only {test_cnt} {required_test} tests, but "
-                    f"{required_cnt} are required.",
-                )
-    return status_code
+        model_name = model.name
+        # Get tests for this model
+        tests = childs.get(model_name, [])
+        
+        # Count tests by type (data or schema)
+        test_counts = {"data": 0, "schema": 0}
+        for test in tests:
+            test_type = test.test_type if hasattr(test, 'test_type') else "schema"
+            if test_type in test_counts:
+                test_counts[test_type] += 1
+        
+        # Check if required tests are met
+        for test_type, required_cnt in required_tests.items():
+            if test_counts.get(test_type, 0) < required_cnt:
+                return 1
+    
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
