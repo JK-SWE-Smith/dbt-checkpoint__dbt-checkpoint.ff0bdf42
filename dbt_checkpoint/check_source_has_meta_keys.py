@@ -25,7 +25,6 @@ def has_meta_key(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
@@ -34,7 +33,7 @@ def has_meta_key(
         if allow_extra_keys:
             diff = not set(meta_keys).issubset(set(schema_meta | table_meta))
         else:
-            diff = not (set(meta_keys) == schema_meta | table_meta)
+            diff = not (set(meta_keys) == schema_meta) | table_meta
         if diff:
             status_code = 1
             print(
