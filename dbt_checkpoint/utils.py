@@ -578,24 +578,22 @@ def add_dbt_cmd_args(parser: argparse.ArgumentParser) -> None:
 
 
 def add_dbt_cmd_model_args(parser: argparse.ArgumentParser) -> None:
+    """Add arguments for dbt model commands."""
     parser.add_argument(
-        "--model-prefix",
-        type=str,
-        default="",
-        help="Prefix dbt selector, for selecting parents.",
+        "--select",
+        nargs="+",
+        help="""Select models. By default, dbt will run all models.
+        Using --select will only run the selected models.""",
     )
     parser.add_argument(
-        "--model-postfix",
-        type=str,
-        default="",
-        help="Postfix dbt selector, for selecting children.",
+        "--exclude",
+        nargs="+",
+        help="""Exclude models from execution.""",
     )
     parser.add_argument(
-        "--models",
-        nargs="*",
-        help="""pre-commit-dbt is by default running changed files.
-        If you need to override that, e.g. in case of Slim CI (state:modified),
-        you can use this option.""",
+        "--selector",
+        type=str,
+        help="""The name of a predefined selector to use.""",
     )
 
 
