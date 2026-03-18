@@ -23,82 +23,41 @@ def has_freshness(
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        source = schema.source_schema
-        table = schema.table_schema
-        merged = {**(source.get("freshness") or {}), **(table.get("freshness") or {})}
-        # if filter is present, remove it because it's not a dictionary like
-        # warn_after or error_after
-        if "filter" in merged.keys():
-            merged.pop("filter")
-        freshness = {
-            key
-            for key, value in merged.items()
-            if set(value.keys()) == {"count", "period"}
-        }
-        loaded = table.get("loaded_at_field") or source.get("loaded_at_field")
-        if not loaded:
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"is missing `loaded_at_field` which is required for freshness."
-            )
-        if not (freshness == required_freshness):
-            status_code = 1
-            missing_params = required_freshness.difference(freshness)
-            result = "\n- ".join(list(missing_params))  # pragma: no mutate
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"miss some required freshness parameters:"
-                f"\n- {yellow(result)} "
-            )
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
+    """TODO: Implement this function"""
     parser = argparse.ArgumentParser()
-    add_default_args(parser)
-
+    parser = add_default_args(parser)
     parser.add_argument(
-        "--freshness",
+        "--required-freshness",
         nargs="+",
         required=True,
-        choices=["warn_after", "error_after"],
-        help="List of required freshness options.",
+        help="Required freshness parameters (e.g., warn_after error_after)",
+    )
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled sources",
     )
 
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    hook_properties = has_freshness(
-        paths=args.filenames,
-        required_freshness=set(args.freshness),
+    tracking = dbtCheckpointTracking()
+    tracking.track()
+
+    paths = args.paths if args.paths else manifest.get("nodes", {}).keys()
+
+    status_code = has_freshness(
+        paths=paths,
+        required_freshness=set(args.required_freshness),
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
+    ).get("status_code")
 
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has the freshness.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    return status_code
 
 
 if __name__ == "__main__":
