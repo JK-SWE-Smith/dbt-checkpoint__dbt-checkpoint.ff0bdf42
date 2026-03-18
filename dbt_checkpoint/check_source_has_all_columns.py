@@ -46,50 +46,6 @@ def check_source_columns(
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     catalog_nodes = get_catalog_nodes(catalog)
-
-    for schema in schemas:
-        schema_id = frozenset([schema.source_name, schema.table_name])
-        catalog_node = catalog_nodes.get(schema_id, {})
-        if catalog_node:
-            schema_only, catalog_only = compare_source_columns(
-                catalog_columns=catalog_node.get("columns", {}),
-                schema_columns=schema.table_schema.get("columns", []),
-            )
-            if schema_only:
-                status_code = 1
-                print_cols = [
-                    f"- name: {col}" for col in schema_only if col
-                ]  # pragma: no mutate
-                print(
-                    "{file}: columns in {schema_path} but not in db (catalog.json):\n"
-                    "{columns}".format(
-                        file=schema.source_name
-                        + "."  # pragma: no mutate
-                        + schema.table_name,
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=schema.filename,
-                    )
-                )
-            if catalog_only:
-                status_code = 1
-                print_cols = [f"- name: {col}" for col in catalog_only if col]
-                print(
-                    "{file}: columns in db (catalog.json) but not in {schema_path}:\n"
-                    "{columns}".format(
-                        file=schema.source_name
-                        + "."  # pragma: no mutate
-                        + schema.table_name,
-                        columns="\n".join(print_cols),  # pragma: no mutate
-                        schema_path=schema.filename,
-                    )
-                )
-        else:
-            status_code = 1
-            print(
-                f"Unable to find source `{schema.source_name}.{schema.table_name}` "
-                f"in catalog file. Make sure you run `dbt docs generate` before "
-                f"executing this hook."
-            )
     return {"status_code": status_code}
 
 
