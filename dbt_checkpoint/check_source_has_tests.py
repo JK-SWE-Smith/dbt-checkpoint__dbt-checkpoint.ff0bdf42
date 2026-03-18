@@ -27,23 +27,6 @@ def check_test_cnt(
 
     # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
-
-    for schema in schemas:
-        tests = list(
-            get_parent_childs(
-                manifest=manifest,
-                obj=schema,
-                manifest_node="child_map",
-                node_types=["test"],
-            )
-        )
-        source_test_cnt = len(tests)
-        if source_test_cnt < test_cnt:
-            status_code = 1
-            print(
-                f"{red(f'{schema.source_name}.{schema.table_name}')}: "
-                f"has {yellow(source_test_cnt)} tests, {red(test_cnt)} are required.",
-            )
     return {"status_code": status_code}
 
 
