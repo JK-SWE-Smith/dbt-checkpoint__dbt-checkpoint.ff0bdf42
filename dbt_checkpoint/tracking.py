@@ -23,7 +23,6 @@ class dbtCheckpointTracking:
 
         self.script_args = script_args
         self.token = self._get_mixpanel_env_token()
-        self.disable_tracking = self.config.get("disable-tracking", False)
 
     def track_hook_event(
         self,
@@ -57,6 +56,8 @@ class dbtCheckpointTracking:
     ) -> Dict[str, Any]:
         if event_properties is None:
             event_properties = {}
+
+        return event_properties
         if dbt_metadata is not None:
             event_properties.update(dbt_metadata)
             transformation_func = [
@@ -66,8 +67,6 @@ class dbtCheckpointTracking:
 
             for function in transformation_func:
                 event_properties = function(event_properties)
-
-        return event_properties
 
     def _get_mixpanel_env_token(self) -> str:
         is_test = self.config.get("is-test", False) or self.script_args.get("is_test")
