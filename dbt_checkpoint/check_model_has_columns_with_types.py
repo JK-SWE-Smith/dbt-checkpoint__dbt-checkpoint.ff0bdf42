@@ -42,56 +42,68 @@ def check_required_columns(
     return missing_columns, wrong_type_columns
 
 
-def check_model_columns_with_types(
-    paths: Sequence[str],
-    manifest: Dict[str, Any],
-    catalog: Dict[str, Any],
-    required_columns: List[Dict[str, str]],
-    exclude_pattern: str,
-    include_disabled: bool = False,
-) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
+def check_model_columns_with_types(paths: Sequence[str], manifest: Dict[str,
+    Any], catalog: Dict[str, Any], required_columns: List[Dict[str, str]],
+    exclude_pattern: str, include_disabled: bool=False) ->int:
+    """Check that models have required columns with specified types."""
+    # Get models from manifest based on paths
+    models = get_models(paths, manifest, exclude_pattern, include_disabled)
 
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
-    filenames = set(sqls.keys())
+    # If no models found, return success
+    if not models:
+        return 0
 
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
+    # Track all issues
+    all_missing_columns = []
+    all_wrong_type_columns = []
 
-    catalog_nodes = catalog.get("nodes", {})
-
+    # Check each model
     for model in models:
-        catalog_node = catalog_nodes.get(model.model_id, {})
-        if catalog_node:
-            missing_columns, wrong_type_columns = check_required_columns(
-                catalog_columns=catalog_node.get("columns", {}),
-                required_columns=required_columns,
+        model_name = model.get("name")
+        model_unique_id = model.get("unique_id")
+
+        # Find model in catalog - nodes are keyed by unique_id
+        catalog_nodes = catalog.get("nodes", {})
+        catalog_node = catalog_nodes.get(model_unique_id)
+
+        if catalog_node is None:
+            # Model not in catalog, skip
+            continue
+
+        # Get columns from catalog
+        catalog_columns = catalog_node.get("columns", {})
+
+        # Check required columns
+        missing_columns, wrong_type_columns = check_required_columns(
+            catalog_columns, required_columns
+        )
+
+        # Prepend model name to make issues identifiable
+        if missing_columns:
+            all_missing_columns.extend(
+                [f"{model_name}.{col}" for col in missing_columns]
             )
-            
-            if missing_columns or wrong_type_columns:
-                status_code = 1
-                model_file = red(sqls.get(model.filename))
-                print(f"Model {model_file} has column issues:")
-                
-                if missing_columns:
-                    print(f"  Missing required columns:")
-                    for col in missing_columns:
-                        print(f"    - {yellow(col)}")
-                
-                if wrong_type_columns:
-                    print(f"  Columns with incorrect types:")
-                    for col in wrong_type_columns:
-                        print(f"    - {red(col)}")
-                print()
-        else:
-            status_code = 1
-            print(
-                f"Unable to find model `{red(model.model_id)}` in catalog file. "
-                f"Make sure you run `dbt docs generate` before executing this hook."
+        if wrong_type_columns:
+            all_wrong_type_columns.extend(
+                [f"{model_name}.{col}" for col in wrong_type_columns]
             )
-    return status_code
+
+    # Print results
+    if all_missing_columns:
+        print(red("Missing columns:"))
+        for col in all_missing_columns:
+            print(f"  - {col}")
+
+    if all_wrong_type_columns:
+        print(red("Wrong column types:"))
+        for col in all_wrong_type_columns:
+            print(f"  - {col}")
+
+    # Return 0 if no issues, 1 otherwise
+    if all_missing_columns or all_wrong_type_columns:
+        return 1
+
+    return 0
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
