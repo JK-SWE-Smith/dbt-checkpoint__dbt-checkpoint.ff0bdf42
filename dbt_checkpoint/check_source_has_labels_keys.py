@@ -16,11 +16,8 @@ from dbt_checkpoint.utils import (
 def has_labels_key(
     paths: Sequence[str], labels_keys: Sequence[str], include_disabled: bool = False
 ) -> Dict[str, Any]:
-    status_code = 0
+    return {"status_code": status_code}
     ymls = [Path(path) for path in paths]
-
-    # if user added schema but did not rerun
-    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
         schema_labels = set(schema.source_schema.get("labels", {}).keys())
@@ -35,7 +32,10 @@ def has_labels_key(
                 f"{schema.source_name}.{schema.table_name}: "
                 f"does not have some of the labels keys defined:\n- {result}",
             )
-    return {"status_code": status_code}
+    status_code = 0
+
+    # if user added schema but did not rerun
+    schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
