@@ -20,57 +20,40 @@ from dbt_checkpoint.utils import (
 )
 
 
-def check_argument_desc(
-    paths: Sequence[str], manifest: Dict[str, Any]
-) -> Dict[str, Any]:
+def check_argument_desc(paths: Sequence[str], manifest: Dict[str, Any]) -> Dict[
+    str, Any]:
+    """Check macro arguments have description."""
+    # Get macros from manifest
+    macros = get_macros(manifest=manifest)
+
+    # Get macro SQLs to map macros to their file paths
+    macro_sqls = get_macro_sqls(paths=paths, manifest=manifest)
+
+    # Get macro schemas to check argument descriptions
+    macro_schemas = get_macro_schemas(
+        macro_sqls=macro_sqls, manifest=manifest
+    )
+
     status_code = 0
-    ymls = get_filenames(paths, [".yml", ".yaml"])
-    sqls = get_macro_sqls(paths, manifest)
-    filenames = set(sqls.keys())
+    errors = []
 
-    # get manifest macros that pre-commit found as changed
-    macros = get_macros(manifest, filenames)
-    # if user added schema but did not rerun the macro
-    schemas = get_macro_schemas(list(ymls.values()), filenames)
-    missing: Dict[str, Set[str]] = {}
+    # Check each macro schema for argument descriptions
+    for macro in macros:
+        macro_name = macro.get("name")
+        macro_schema = macro_schemas.get(macro_name)
+        if macro_schema:
+            arguments = macro_schema.get("arguments", [])
+            for argument in arguments:
+                description = argument.get("description")
+                if not description:
+                    arg_name = argument.get("name", "unknown")
+                    errors.append(
+                        f"Macro '{macro_name}' argument '{arg_name}' "
+                        f"is missing description."
+                    )
+                    status_code = 1
 
-    for item in itertools.chain(macros, schemas):
-        missing_args = set()  # pragma: no mutate
-        if isinstance(item, MacroSchema):
-            macro_name = item.macro_name
-            missing_args = {
-                key.get("name")
-                for key in item.schema.get("arguments", [])
-                if not key.get("description")
-            }
-        # Macro
-        elif isinstance(item, Macro):
-            macro_name = item.filename
-            missing_args = {
-                arg.get("name")
-                for arg in item.macro.get("arguments", [])
-                if not arg.get("description")
-            }
-        else:
-            continue
-        seen = missing.get(macro_name)
-        if seen:
-            if not missing_args:
-                missing[macro_name] = set()  # pragma: no mutate
-            else:
-                missing[macro_name] = seen.union(missing_args)
-        elif missing_args:
-            missing[macro_name] = missing_args
-
-    for macro, arguments in missing.items():
-        if arguments:
-            status_code = 1
-            result = "\n- ".join(list(arguments))  # pragma: no mutate
-            print(
-                f"{red(sqls.get(macro))}: "
-                f"following arguments are missing description:\n- {yellow(result)}",
-            )
-    return {"status_code": status_code, "missing": missing}
+    return {"status_code": status_code, "errors": errors}
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
