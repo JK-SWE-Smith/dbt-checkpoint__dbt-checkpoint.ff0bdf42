@@ -38,48 +38,31 @@ def has_labels_key(
     return {"status_code": status_code}
 
 
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv: Optional[Sequence[str]]=None) -> int:
     parser = argparse.ArgumentParser()
     add_default_args(parser)
-
     parser.add_argument(
         "--labels-keys",
         nargs="+",
         required=True,
-        help="List of required key in labels part of source.",
+        help="List of required labels keys",
     )
-
+    parser.add_argument(
+        "--include-disabled",
+        action="store_true",
+        help="Include disabled sources",
+    )
     args = parser.parse_args(argv)
 
-    try:
-        manifest = get_dbt_manifest(args)
-    except JsonOpenError as e:
-        print(f"Unable to load manifest file ({e})")
-        return 1
+    manifest = get_dbt_manifest(args)
 
-    start_time = time.time()
-    hook_properties = has_labels_key(
-        paths=args.filenames,
+    paths = args.paths
+
+    return has_labels_key(
+        paths=paths,
         labels_keys=args.labels_keys,
         include_disabled=args.include_disabled,
-    )
-    end_time = time.time()
-    script_args = vars(args)
-
-    tracker = dbtCheckpointTracking(script_args=script_args)
-    tracker.track_hook_event(
-        event_name="Hook Executed",
-        manifest=manifest,
-        event_properties={
-            "hook_name": os.path.basename(__file__),
-            "description": "Check the source has keys in the labels part.",
-            "status": hook_properties.get("status_code"),
-            "execution_time": end_time - start_time,
-            "is_pytest": script_args.get("is_test"),
-        },
-    )
-
-    return hook_properties.get("status_code")
+    )["status_code"]
 
 
 if __name__ == "__main__":
