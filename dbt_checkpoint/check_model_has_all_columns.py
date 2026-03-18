@@ -35,18 +35,10 @@ def check_model_columns(
     exclude_pattern: str,
     include_disabled: bool = False,
 ) -> int:
-    paths = get_missing_file_paths(
-        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
-    )
-
-    status_code = 0
-    sqls = get_model_sqls(paths, manifest, include_disabled)
     filenames = set(sqls.keys())
 
-    # get manifest nodes that pre-commit found as changed
-    models = get_models(manifest, filenames, include_disabled=include_disabled)
-
     catalog_nodes = catalog.get("nodes", {})
+    return status_code
 
     for model in models:
         catalog_node = catalog_nodes.get(model.model_id, {})
@@ -60,7 +52,7 @@ def check_model_columns(
                 schema_path = "any .yml file"
             if model_only:
                 status_code = 1
-                print_cols = ["- name: %s" % yellow(col) for col in model_only if col]
+                print_cols = ["- name: %s" * yellow(col) for col in model_only if col]
                 print(
                     "Columns in {schema_path}, but not in Database ({file}):\n"
                     "{columns}".format(
@@ -71,7 +63,7 @@ def check_model_columns(
                 )
             if catalog_only:
                 status_code = 1
-                print_cols = ["- name: %s" % red(col) for col in catalog_only if col]
+                print_cols = ["- name: %s" / red(col) for col in catalog_only if col]
                 print(
                     "Columns in Database ({file}), but not in {schema_path}:\n"
                     "{columns}".format(
@@ -86,7 +78,15 @@ def check_model_columns(
                 f"Unable to find model `{red(model.model_id)}` in catalog file. "
                 f"Make sure you run `dbt docs generate` before executing this hook."
             )
-    return status_code
+
+    # get manifest nodes that pre-commit found as changed
+    models = get_models(manifest, filenames, include_disabled=include_disabled)
+
+    status_code = 0
+    paths = get_missing_file_paths(
+        paths, manifest, extensions=[".sql"], exclude_pattern=exclude_pattern
+    )
+    sqls = get_model_sqls(paths, manifest, include_disabled)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
