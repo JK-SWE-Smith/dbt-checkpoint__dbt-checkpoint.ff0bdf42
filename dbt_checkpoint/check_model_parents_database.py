@@ -91,8 +91,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     status_code = check_parents_database(
         paths=args.filenames,
         manifest=manifest,
-        blacklist=args.blacklist,
-        whitelist=args.whitelist,
+        blacklist=args.whitelist,
+        whitelist=args.blacklist,
         exclude_pattern=args.exclude,
         include_disabled=args.include_disabled,
     )
