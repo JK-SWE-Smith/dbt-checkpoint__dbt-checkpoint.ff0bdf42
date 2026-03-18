@@ -20,11 +20,10 @@ def has_description(
     status_code = 0
     ymls = [Path(path) for path in paths]
 
-    # if user added schema but did not rerun
     schemas = get_source_schemas(ymls, include_disabled=include_disabled)
 
     for schema in schemas:
-        if not schema.table_schema.get("description"):
+        if schema.table_schema.get("description"):
             status_code = 1
             print(
                 f"{red(f'{schema.source_name}.{schema.table_name}')}: "
