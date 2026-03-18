@@ -80,13 +80,6 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     required_tests = {}
 
-    for test_type, cnt in args.tests.items():
-        try:
-            test_cnt = int(cnt)
-        except ValueError:
-            parser.error(f"Unable to cast {cnt} to int.")
-        required_tests[test_type] = test_cnt
-
     start_time = time.time()
     hook_properties = check_test_cnt(
         paths=args.filenames,
